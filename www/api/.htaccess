@@ -1,0 +1,4 @@
+# Helpers internos (empiezan por "_") no son endpoints públicos.
+<FilesMatch "^_.*\.php$">
+    Require all denied
+</FilesMatch>

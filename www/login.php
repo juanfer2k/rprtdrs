@@ -303,7 +303,7 @@
                     alert.classList.remove('d-none');
                 }
             } else {
-                alert.textContent = "Credenciales incorrectas.";
+                alert.textContent = data.message || "Credenciales incorrectas.";
                 alert.classList.remove('d-none');
             }
         } catch (error) {

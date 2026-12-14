@@ -1,144 +1,196 @@
 <?php
-ini_set('display_errors', 0);
-error_reporting(0);
-header("Content-Type: application/json");
-header("Access-Control-Allow-Origin: *");
-header("Access-Control-Allow-Methods: GET, POST, OPTIONS");
-header("Access-Control-Allow-Headers: Content-Type, Authorization");
+/**
+ * /api/admin_repartidores.php  (admin only)
+ *
+ * Actions: list | create | update_user | toggle | change_password | delete
+ */
 
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') { exit(0); }
+require_once __DIR__ . '/_bootstrap.php';
 
-require_once __DIR__ . '/../conex-switch.php';
+current_user($pdo, ['admin']);
 
-function requireAdmin($pdo) {
-    $headers = function_exists('apache_request_headers') ? apache_request_headers() : array();
-    foreach ($_SERVER as $k => $v) {
-        if (strpos($k, 'HTTP_') === 0) {
-            $name = str_replace(' ', '-', ucwords(strtolower(str_replace('_', ' ', substr($k, 5)))));
-            if (!isset($headers[$name])) $headers[$name] = $v;
-        }
-    }
-    $auth  = isset($headers['Authorization']) ? $headers['Authorization']
-           : (isset($headers['authorization']) ? $headers['authorization'] : '');
-    $token = stripos($auth, 'Bearer ') === 0 ? trim(substr($auth, 7)) : trim($auth);
-    if (!$token) { http_response_code(401); echo json_encode(array('status'=>'error','message'=>'Token requerido')); exit; }
-    $stmt = $pdo->prepare("SELECT rol FROM usuarios WHERE api_token = ? AND activo = 1 LIMIT 1");
-    $stmt->execute(array($token));
-    $user = $stmt->fetch();
-    if (!$user || $user['rol'] !== 'admin') { http_response_code(403); echo json_encode(array('status'=>'error','message'=>'Acceso denegado')); exit; }
-}
-
-requireAdmin($pdo);
-
-$action = isset($_GET['action']) ? $_GET['action'] : '';
-$body   = json_decode(file_get_contents('php://input'), true);
-if (!is_array($body)) $body = array();
-
-function jsonOk($data = array()) { echo json_encode(array_merge(array('status'=>'success'), $data)); exit; }
-function jsonErr($msg, $code = 400) { http_response_code($code); echo json_encode(array('status'=>'error','message'=>$msg)); exit; }
+$action = isset($_GET['action']) ? (string) $_GET['action'] : '';
+$body   = read_json_body();
 
 switch ($action) {
 
-    // ── Listar ────────────────────────────────────────────────────────────────
+    // ── List ─────────────────────────────────────────────────────────────────
     case 'list':
         $rows = $pdo->query("
             SELECT
-                id                                      AS uid,
-                id                                      AS id_repartidor,
+                id                                  AS uid,
+                id                                  AS id_repartidor,
                 username,
-                COALESCE(nombre_completo, username)     AS nombre_completo,
-                COALESCE(telefono, '')                  AS telefono,
-                COALESCE(email, '')                     AS email,
-                COALESCE(estado, 'No disponible')       AS estado,
+                COALESCE(nombre_completo, username)  AS nombre_completo,
+                COALESCE(telefono, '')               AS telefono,
+                COALESCE(email, '')                  AS email,
+                COALESCE(estado, 'No disponible')    AS estado,
                 activo,
                 ultima_actualizacion,
                 latitud,
                 longitud,
-                COALESCE(foto_url, '')                  AS foto_url
+                COALESCE(foto_url, '')               AS foto_url
             FROM usuarios
             WHERE rol = 'repartidor'
             ORDER BY id
-        ")->fetchAll();
-        jsonOk(array('repartidores' => $rows));
+        ")->fetchAll(PDO::FETCH_ASSOC);
+        json_out(['repartidores' => $rows]);
 
-    // ── Crear ─────────────────────────────────────────────────────────────────
+    // ── Create ───────────────────────────────────────────────────────────────
     case 'create':
-        $nombre   = trim(isset($body['nombre_completo']) ? $body['nombre_completo'] : '');
-        $username = trim(isset($body['username'])        ? $body['username']        : '');
-        $password = isset($body['password'])             ? $body['password']        : '';
-        $telefono = trim(isset($body['telefono'])        ? $body['telefono']        : '') ?: null;
-        $email    = trim(isset($body['email'])           ? $body['email']           : '') ?: null;
+        $nombre   = trim((string) ($body['nombre_completo'] ?? ''));
+        $username = trim((string) ($body['username'] ?? ''));
+        $password = (string) ($body['password'] ?? '');
+        $telefono = trim((string) ($body['telefono'] ?? '')) ?: null;
+        $email    = trim((string) ($body['email'] ?? '')) ?: null;
 
-        if (!$nombre || !$username || !$password) jsonErr('nombre_completo, username y password son obligatorios');
-        if (strlen($password) < 6) jsonErr('La contraseña debe tener al menos 6 caracteres');
-
-        $check = $pdo->prepare("SELECT id FROM usuarios WHERE username = ? LIMIT 1");
-        $check->execute(array($username));
-        if ($check->fetch()) jsonErr("El usuario '$username' ya existe");
-
-        $hash  = password_hash($password, PASSWORD_DEFAULT);
-        $token = bin2hex(random_bytes(32));
-
-        try {
-            $pdo->prepare("
-                INSERT INTO usuarios (username, password_hash, rol, api_token, activo, nombre_completo, telefono, email, estado)
-                VALUES (?, ?, 'repartidor', ?, 1, ?, ?, ?, 'No disponible')
-            ")->execute(array($username, $hash, $token, $nombre, $telefono, $email));
-
-            jsonOk(array('id' => (int)$pdo->lastInsertId()));
-        } catch (PDOException $e) {
-            if ($e->getCode() === '23000') jsonErr("El usuario '$username' ya existe");
-            jsonErr('Error al crear: ' . $e->getMessage(), 500);
+        if ($nombre === '' || $username === '' || $password === '') {
+            json_fail('nombre_completo, username y password son obligatorios');
+        }
+        if (!valid_username($username)) {
+            json_fail('Usuario no válido: 3-50 caracteres (letras, números, . _ -)');
+        }
+        validate_password($password);
+        if (!valid_email($email)) {
+            json_fail('Email no válido');
         }
 
-    // ── Editar perfil completo ────────────────────────────────────────────────
+        $check = $pdo->prepare('SELECT id FROM usuarios WHERE username = ? LIMIT 1');
+        $check->execute([$username]);
+        if ($check->fetch()) {
+            json_fail("El usuario '$username' ya existe", 409);
+        }
+
+        $pdo->prepare("
+            INSERT INTO usuarios (username, password_hash, rol, api_token, activo, nombre_completo, telefono, email, estado)
+            VALUES (?, ?, 'repartidor', ?, 1, ?, ?, ?, 'No disponible')
+        ")->execute([
+            $username,
+            password_hash($password, PASSWORD_DEFAULT),
+            bin2hex(random_bytes(32)),
+            $nombre,
+            $telefono,
+            $email,
+        ]);
+
+        json_out(['id' => (int) $pdo->lastInsertId()]);
+
+    // ── Update profile ───────────────────────────────────────────────────────
     case 'update_user':
-        $uid      = (int)(isset($body['uid']) ? $body['uid'] : 0);
-        $nombre   = trim(isset($body['nombre_completo']) ? $body['nombre_completo'] : '') ?: null;
-        $username = trim(isset($body['username'])        ? $body['username']        : '');
-        $telefono = trim(isset($body['telefono'])        ? $body['telefono']        : '') ?: null;
-        $email    = trim(isset($body['email'])           ? $body['email']           : '') ?: null;
-        if (!$uid) jsonErr('uid requerido');
-        // Verificar que el username no lo use otro
-        if ($username) {
-            $chk = $pdo->prepare("SELECT id FROM usuarios WHERE username = ? AND id != ? LIMIT 1");
-            $chk->execute(array($username, $uid));
-            if ($chk->fetch()) jsonErr("El usuario '$username' ya está en uso");
+        $uid      = (int) ($body['uid'] ?? 0);
+        $nombre   = trim((string) ($body['nombre_completo'] ?? '')) ?: null;
+        $username = trim((string) ($body['username'] ?? ''));
+        $telefono = trim((string) ($body['telefono'] ?? '')) ?: null;
+        $email    = trim((string) ($body['email'] ?? '')) ?: null;
+
+        if (!$uid) {
+            json_fail('uid requerido');
         }
-        $pdo->prepare("UPDATE usuarios SET nombre_completo=?, telefono=?, email=?, username=COALESCE(NULLIF(?,''), username) WHERE id=? AND rol='repartidor'")
-            ->execute(array($nombre, $telefono, $email, $username, $uid));
-        jsonOk();
+        if ($username !== '' && !valid_username($username)) {
+            json_fail('Usuario no válido: 3-50 caracteres (letras, números, . _ -)');
+        }
+        if (!valid_email($email)) {
+            json_fail('Email no válido');
+        }
 
-    // ── Toggle activo ─────────────────────────────────────────────────────────
+        if ($username !== '') {
+            $chk = $pdo->prepare('SELECT id FROM usuarios WHERE username = ? AND id != ? LIMIT 1');
+            $chk->execute([$username, $uid]);
+            if ($chk->fetch()) {
+                json_fail("El usuario '$username' ya está en uso", 409);
+            }
+        }
+
+        $stmt = $pdo->prepare("
+            UPDATE usuarios
+            SET nombre_completo = ?, telefono = ?, email = ?,
+                username = COALESCE(NULLIF(?, ''), username)
+            WHERE id = ? AND rol = 'repartidor'
+        ");
+        $stmt->execute([$nombre, $telefono, $email, $username, $uid]);
+        json_out(['message' => 'Perfil actualizado']);
+
+    // ── Activate / deactivate ────────────────────────────────────────────────
     case 'toggle':
-        $uid    = (int)(isset($body['uid']) ? $body['uid'] : (isset($body['id_repartidor']) ? $body['id_repartidor'] : 0));
-        $activo = (int)(isset($body['activo']) ? $body['activo'] : 0);
-        if (!$uid) jsonErr('uid requerido');
-        $pdo->prepare("UPDATE usuarios SET activo = ? WHERE id = ? AND rol = 'repartidor'")->execute(array($activo, $uid));
-        jsonOk();
+        $uid    = (int) ($body['uid'] ?? $body['id_repartidor'] ?? 0);
+        $activo = (int) ($body['activo'] ?? 0) === 1 ? 1 : 0;
+        if (!$uid) {
+            json_fail('uid requerido');
+        }
 
-    // ── Cambiar contraseña ────────────────────────────────────────────────────
+        $stmt = $pdo->prepare("SELECT activo FROM usuarios WHERE id = ? AND rol = 'repartidor' LIMIT 1");
+        $stmt->execute([$uid]);
+        $current = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$current) {
+            json_fail('Repartidor no encontrado', 404);
+        }
+        if ((int) $current['activo'] === $activo) {
+            json_out(['message' => 'Sin cambios']);
+        }
+
+        $pdo->prepare('UPDATE usuarios SET activo = ? WHERE id = ?')->execute([$activo, $uid]);
+        // Deactivating must also kill the rider's current session.
+        if ($activo === 0) {
+            rotate_api_token($pdo, $uid);
+        }
+        json_out(['message' => $activo ? 'Repartidor activado' : 'Repartidor desactivado']);
+
+    // ── Change password ──────────────────────────────────────────────────────
     case 'change_password':
-        $uid      = (int)(isset($body['uid']) ? $body['uid'] : (isset($body['id_repartidor']) ? $body['id_repartidor'] : 0));
-        $password = isset($body['password']) ? $body['password'] : '';
-        if (!$uid || !$password) jsonErr('uid y password requeridos');
-        if (strlen($password) < 6) jsonErr('Mínimo 6 caracteres');
-        $hash = password_hash($password, PASSWORD_DEFAULT);
-        $stmt = $pdo->prepare("UPDATE usuarios SET password_hash = ? WHERE id = ? AND rol = 'repartidor'");
-        $stmt->execute(array($hash, $uid));
-        if (!$stmt->rowCount()) jsonErr('Usuario no encontrado');
-        jsonOk();
+        $uid      = (int) ($body['uid'] ?? $body['id_repartidor'] ?? 0);
+        $password = (string) ($body['password'] ?? '');
+        if (!$uid || $password === '') {
+            json_fail('uid y password requeridos');
+        }
+        validate_password($password);
 
-    // ── Eliminar ──────────────────────────────────────────────────────────────
+        $stmt = $pdo->prepare("UPDATE usuarios SET password_hash = ? WHERE id = ? AND rol = 'repartidor'");
+        $stmt->execute([password_hash($password, PASSWORD_DEFAULT), $uid]);
+        if (!$stmt->rowCount()) {
+            json_fail('Usuario no encontrado', 404);
+        }
+        // Force re-login everywhere with the new password.
+        rotate_api_token($pdo, $uid);
+        json_out(['message' => 'Contraseña actualizada']);
+
+    // ── Delete ───────────────────────────────────────────────────────────────
     case 'delete':
-        $uid = (int)(isset($body['uid']) ? $body['uid'] : (isset($body['id_repartidor']) ? $body['id_repartidor'] : 0));
-        if (!$uid) jsonErr('uid requerido');
+        $uid = (int) ($body['uid'] ?? $body['id_repartidor'] ?? 0);
+        if (!$uid) {
+            json_fail('uid requerido');
+        }
+
+        $stmt = $pdo->prepare("SELECT foto_url FROM usuarios WHERE id = ? AND rol = 'repartidor' LIMIT 1");
+        $stmt->execute([$uid]);
+        $target = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$target) {
+            json_fail('Repartidor no encontrado', 404);
+        }
+
         $pdo->beginTransaction();
-        $pdo->prepare("DELETE FROM posiciones_historial WHERE id_repartidor = ?")->execute(array($uid));
-        $pdo->prepare("DELETE FROM usuarios WHERE id = ? AND rol = 'repartidor'")->execute(array($uid));
-        $pdo->commit();
-        jsonOk();
+        try {
+            if (db_table_exists($pdo, 'posiciones_historial')) {
+                $pdo->prepare('DELETE FROM posiciones_historial WHERE id_repartidor = ?')->execute([$uid]);
+            }
+            if (db_table_exists($pdo, 'repartidores')) {
+                $pdo->prepare('DELETE FROM repartidores WHERE id_repartidor = ?')->execute([$uid]);
+            }
+            $pdo->prepare("DELETE FROM usuarios WHERE id = ? AND rol = 'repartidor'")->execute([$uid]);
+            $pdo->commit();
+        } catch (Throwable $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
+
+        if (!empty($target['foto_url']) && str_starts_with((string) $target['foto_url'], 'uploads/')) {
+            $photo = __DIR__ . '/../' . $target['foto_url'];
+            if (is_file($photo)) {
+                @unlink($photo);
+            }
+        }
+
+        json_out(['message' => 'Repartidor eliminado']);
 
     default:
-        jsonErr('Acción no válida');
+        json_fail('Acción no válida');
 }

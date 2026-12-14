@@ -1,16 +1,29 @@
 <?php
-ini_set('display_errors', 0);
-error_reporting(0);
+/**
+ * Selects the database connection file.
+ *
+ * Production keeps conex.php on the server (never committed).
+ * Local development can use conex.local.php with APP_ENV=local.
+ */
+ini_set('display_errors', '0');
+error_reporting(E_ALL);
 
 $appEnv = strtolower((string) getenv('APP_ENV'));
-$localEnvs = array('local', 'xampp', 'dev');
+$localEnvs = ['local', 'xampp', 'dev'];
 
 $localFile = __DIR__ . '/conex.local.php';
 $prodFile  = __DIR__ . '/conex.php';
 
-// Cargar conex.local.php solo si: APP_ENV es local Y el archivo existe físicamente
-if (in_array($appEnv, $localEnvs, true) && file_exists($localFile)) {
-    require_once $localFile;
-} else {
-    require_once $prodFile;
+$target = (in_array($appEnv, $localEnvs, true) && is_file($localFile)) ? $localFile : $prodFile;
+
+if (!is_file($target)) {
+    error_log('[rprtdrs] Database configuration file is missing: ' . basename($target));
+    if (!headers_sent()) {
+        http_response_code(500);
+        header('Content-Type: application/json; charset=utf-8');
+    }
+    echo json_encode(['status' => 'error', 'message' => 'Configuración de base de datos no disponible']);
+    exit;
 }
+
+require_once $target;

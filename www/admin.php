@@ -156,7 +156,7 @@
                         </div>
                         <div class="col-6">
                             <label class="form-label">Contraseña <span class="text-danger">*</span></label>
-                            <input type="password" class="form-control" id="inp-password" required autocomplete="new-password">
+                            <input type="password" class="form-control" id="inp-password" required minlength="8" autocomplete="new-password">
                         </div>
                     </div>
                     <div class="row g-3 mt-1">
@@ -236,7 +236,7 @@
                     <input type="hidden" id="pwd-id">
                     <input type="hidden" id="pwd-uid">
                     <label class="form-label">Nueva contraseña</label>
-                    <input type="password" class="form-control" id="pwd-nueva" required>
+                    <input type="password" class="form-control" id="pwd-nueva" required minlength="8">
                     <div id="pwd-error" class="alert alert-danger mt-2 d-none"></div>
                 </div>
                 <div class="modal-footer">
@@ -312,7 +312,7 @@
 
         document.getElementById('stat-total').textContent = rows.length;
         document.getElementById('stat-activos').textContent = rows.filter(r => r.activo == 1).length;
-        document.getElementById('stat-disponibles').textContent = rows.filter(r => r.estado === 'Disponible').length;
+        document.getElementById('stat-disponibles').textContent = rows.filter(r => r.estado === 'Disponible' || r.estado === 'libre').length;
 
         const tbody = document.getElementById('tabla-repartidores');
         if (!rows.length) {
@@ -330,16 +330,29 @@
                     <div class="form-check form-switch mb-0">
                         <input class="form-check-input" type="checkbox" role="switch"
                             ${r.activo == 1 ? 'checked' : ''}
-                            onchange="toggleActivo(${r.id_repartidor}, ${r.uid || 0}, this)">
+                            onchange="toggleActivo(${Number(r.id_repartidor)}, ${Number(r.uid) || 0}, this)">
                     </div>
                 </td>
                 <td class="text-nowrap">
-                    <button class="btn btn-outline-primary btn-sm"    onclick="abrirEdit(${r.uid})"                                            title="Editar perfil">✏️</button>
-                    <button class="btn btn-outline-secondary btn-sm ms-1" onclick="abrirCambioPwd(${r.uid}, ${r.uid})"                         title="Cambiar contraseña">🔑</button>
-                    <button class="btn btn-outline-danger btn-sm ms-1"    onclick="eliminarRepartidor(${r.uid}, ${r.uid}, '${esc(r.nombre_completo)}')" title="Eliminar">🗑</button>
+                    <button class="btn btn-outline-primary btn-sm"    data-action="edit"   data-uid="${Number(r.uid)}" title="Editar perfil">✏️</button>
+                    <button class="btn btn-outline-secondary btn-sm ms-1" data-action="pwd"    data-uid="${Number(r.uid)}" title="Cambiar contraseña">🔑</button>
+                    <button class="btn btn-outline-danger btn-sm ms-1"    data-action="delete" data-uid="${Number(r.uid)}" title="Eliminar">🗑</button>
                 </td>
             </tr>
         `).join('');
+
+        // Event delegation with data attributes: no user-controlled string ever
+        // reaches an inline onclick handler (previous XSS vector).
+        tbody.querySelectorAll('button[data-action]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const uid = Number(btn.dataset.uid);
+                const row = allRows.find(x => Number(x.uid) === uid);
+                if (!row) return;
+                if (btn.dataset.action === 'edit') abrirEdit(uid);
+                else if (btn.dataset.action === 'pwd') abrirCambioPwd(uid, uid);
+                else if (btn.dataset.action === 'delete') eliminarRepartidor(uid, uid, row.nombre_completo || '');
+            });
+        });
 
         // Actualizar íconos de sort en headers
         document.querySelectorAll('th.sortable').forEach(th => {
@@ -375,7 +388,9 @@
     }
 
     function esc(str) {
-        return str == null ? '' : String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        return str == null ? '' : String(str).replace(/[&<>"']/g, c => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
     }
 
     // ── Crear ─────────────────────────────────────────────────────────────────

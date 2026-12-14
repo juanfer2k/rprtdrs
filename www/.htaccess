@@ -1,0 +1,24 @@
+# ── Repartidores: hardening para Apache / cPanel ─────────────────────────────
+# Bloquea listado de directorios, archivos sensibles y añade cabeceras de seguridad.
+
+Options -Indexes
+ServerSignature Off
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Permissions-Policy "geolocation=(self), camera=(), microphone=()"
+    # HSTS solo tiene efecto cuando la petición ya es HTTPS.
+    Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" env=HTTPS
+</IfModule>
+
+# Configuración, logs, backups y temporales nunca se sirven por HTTP.
+<FilesMatch "(^\.|\.(tmp|bak|log|sql|ini)$|^conex.*\.php$|^error_log$|^debug_log\.txt$)">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_php.c>
+    php_flag display_errors Off
+    php_flag log_errors On
+</IfModule>

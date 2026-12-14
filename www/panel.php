@@ -199,6 +199,7 @@
             <div class="ms-auto d-flex align-items-center gap-2">
                 <span id="status-tag" class="badge bg-success">Conectado</span>
                 <a href="admin.php" class="btn btn-outline-secondary btn-sm">⚙️ Gestionar</a>
+                <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#modalNuevoPedido">➕ Pedido</button>
                 <button class="btn btn-primary btn-sm" onclick="fetchData()">↺ Refrescar</button>
                 <button id="theme-btn" class="btn btn-outline-secondary btn-sm" onclick="toggleTheme()" title="Cambiar tema">🌙</button>
             </div>
@@ -207,6 +208,67 @@
         <div id="map"></div>
     </div>
 </div>
+
+<!-- ── Modal: nuevo pedido ─────────────────────────────────── -->
+<div class="modal fade" id="modalNuevoPedido" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="form-pedido">
+                <div class="modal-header">
+                    <h5 class="modal-title">➕ Nuevo pedido</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Cliente</label>
+                        <input id="pedido-cliente" class="form-control" maxlength="120" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Dirección de entrega</label>
+                        <input id="pedido-direccion" class="form-control" maxlength="255" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Repartidor (opcional)</label>
+                        <select id="pedido-repartidor" class="form-select"></select>
+                    </div>
+                    <div id="pedido-error" class="alert alert-danger d-none"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-success">Crear pedido</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ── Modal: asignar pedido ──────────────────────────────── -->
+<div class="modal fade" id="modalAsignar" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">👤 Asignar pedido <span id="asignar-titulo"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="asignar-id">
+                <label class="form-label">Repartidor</label>
+                <select id="asignar-repartidor" class="form-select"></select>
+                <div id="asignar-error" class="alert alert-danger mt-3 d-none"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="btn-asignar">Asignar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="toast-container"></div>
+
+<style>
+    #toast-container { position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+</style>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
@@ -277,11 +339,25 @@
     var markers = {};
     var lastData = { repartidores: [], pedidos: [] };
 
+    // Escape everything that comes from the database before inserting it as HTML.
+    function esc(value) {
+        return value == null ? '' : String(value).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+
     // ── Datos ─────────────────────────────────────────────────────────────────
     async function fetchData() {
         const tag = document.getElementById('status-tag');
         try {
-            const res = await fetch('api/get_admin_data.php');
+            const token = localStorage.getItem('api_token') || localStorage.getItem('admin_token') || '';
+            const res = await fetch('api/get_admin_data.php', {
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            if (res.status === 401 || res.status === 403) {
+                window.location.href = 'login.php';
+                return;
+            }
             const text = await res.text();
             let data;
             try { data = JSON.parse(text); } catch (_) {
@@ -312,56 +388,178 @@
 
     window.filterData = function () {
         const q = document.getElementById('global-search').value.toLowerCase();
-        const fRep = lastData.repartidores.filter(r => r.nombre_completo.toLowerCase().includes(q));
+        const fRep = lastData.repartidores.filter(r => (r.nombre_completo || '').toLowerCase().includes(q));
         const fPed = lastData.pedidos.filter(p =>
-            p.cliente_nombre.toLowerCase().includes(q) || p.direccion_entrega.toLowerCase().includes(q));
+            (p.cliente_nombre || '').toLowerCase().includes(q) ||
+            (p.direccion_entrega || '').toLowerCase().includes(q));
         renderOrders(fPed);
         renderTable(fRep);
     };
 
     function renderMap(repartidores) {
+        const seen = {};
         repartidores.forEach(r => {
-            if (r.latitud && r.longitud) {
-                if (markers[r.id_repartidor]) {
-                    markers[r.id_repartidor].setLatLng([r.latitud, r.longitud]);
-                    markers[r.id_repartidor].getPopup().setContent(`<b>${r.nombre_completo}</b><br>${r.estado}`);
-                } else {
-                    markers[r.id_repartidor] = L.marker([r.latitud, r.longitud])
-                        .addTo(map)
-                        .bindPopup(`<b>${r.nombre_completo}</b><br>${r.estado}`);
-                }
+            const hasCoords = r.latitud !== null && r.latitud !== '' && r.longitud !== null && r.longitud !== '';
+            if (!hasCoords) return;
+            seen[r.id_repartidor] = true;
+            const popup = `<b>${esc(r.nombre_completo)}</b><br>${esc(r.estado)}`;
+            if (markers[r.id_repartidor]) {
+                markers[r.id_repartidor].setLatLng([r.latitud, r.longitud]);
+                markers[r.id_repartidor].getPopup().setContent(popup);
+            } else {
+                markers[r.id_repartidor] = L.marker([r.latitud, r.longitud])
+                    .addTo(map)
+                    .bindPopup(popup);
+            }
+        });
+        // Remove markers of riders that went offline or were deleted.
+        Object.keys(markers).forEach(id => {
+            if (!seen[id]) {
+                map.removeLayer(markers[id]);
+                delete markers[id];
             }
         });
     }
 
     function renderOrders(pedidos) {
         const list = document.getElementById('order-list');
-        list.innerHTML = pedidos.map(p => `
+        list.innerHTML = pedidos.map(p => {
+            const rider = lastData.repartidores.find(r => Number(r.id_repartidor) === Number(p.id_repartidor));
+            return `
             <div class="card order-card shadow-sm p-3">
                 <div class="d-flex justify-content-between align-items-start">
-                    <span class="fw-semibold small">#${p.id_pedido} ${p.cliente_nombre}</span>
-                    <span class="badge bg-primary" style="font-size:.7rem">${p.estado}</span>
+                    <span class="fw-semibold small">#${esc(p.id_pedido)} ${esc(p.cliente_nombre)}</span>
+                    <span class="badge bg-primary" style="font-size:.7rem">${esc(p.estado)}</span>
                 </div>
-                <p class="small mb-0" style="color:var(--muted)">${p.direccion_entrega}</p>
-            </div>
-        `).join('') || '<p class="text-center py-4" style="color:var(--muted)">Sin pedidos activos</p>';
+                <p class="small mb-2" style="color:var(--muted)">${esc(p.direccion_entrega)}</p>
+                <div class="d-flex justify-content-between align-items-center">
+                    <small style="color:var(--muted)">${rider ? '🛵 ' + esc(rider.nombre_completo) : 'Sin asignar'}</small>
+                    <button class="btn btn-outline-primary btn-sm py-0" data-assign="${Number(p.id_pedido)}">Asignar</button>
+                </div>
+            </div>`;
+        }).join('') || '<p class="text-center py-4" style="color:var(--muted)">Sin pedidos activos</p>';
+
+        list.querySelectorAll('button[data-assign]').forEach(btn => {
+            btn.addEventListener('click', () => abrirAsignar(Number(btn.dataset.assign)));
+        });
     }
 
     function renderTable(repartidores) {
-        document.getElementById('driver-table').innerHTML = repartidores.map(r => {
-            const hasCoords = r.latitud && r.longitud;
-            const click = hasCoords ? `onclick="map.setView([${r.latitud},${r.longitud}],16); if (window.matchMedia('(max-width: 991px)').matches) toggleSidebar();"` : '';
+        const table = document.getElementById('driver-table');
+        table.innerHTML = repartidores.map(r => {
+            const hasCoords = r.latitud !== null && r.latitud !== '' && r.longitud !== null && r.longitud !== '';
+            const coords = hasCoords ? `data-lat="${esc(r.latitud)}" data-lng="${esc(r.longitud)}"` : '';
             const ok = r.estado === 'Disponible' || r.estado === 'libre';
-            return `<tr class="driver-row" ${click} title="Ver en mapa">
-                <td><strong>${r.nombre_completo}</strong></td>
-                <td><span class="badge ${ok ? 'bg-success' : 'bg-warning text-dark'}" style="font-size:.7rem">${r.estado}</span></td>
+            const updated = r.ultima_actualizacion ? ` · ${esc(r.ultima_actualizacion)}` : '';
+            const last = r.ultima_actualizacion ? new Date(String(r.ultima_actualizacion).replace(' ', 'T')) : null;
+            const stale = !last || isNaN(last.getTime()) || (Date.now() - last.getTime() > 5 * 60 * 1000);
+            return `<tr class="driver-row" ${coords} title="Ver en mapa${updated}">
+                <td><strong>${esc(r.nombre_completo)}</strong></td>
+                <td><span class="badge ${ok ? 'bg-success' : 'bg-warning text-dark'}" style="font-size:.7rem">${esc(r.estado)}</span>${stale ? ' <span title="Sin señal reciente">⚠️</span>' : ''}</td>
             </tr>`;
         }).join('');
+
+        table.querySelectorAll('tr[data-lat]').forEach(tr => {
+            tr.addEventListener('click', () => {
+                map.setView([Number(tr.dataset.lat), Number(tr.dataset.lng)], 16);
+                if (mq.matches) toggleSidebar();
+            });
+        });
     }
+
+    // ── Pedidos: crear / asignar ──────────────────────────────────────────────
+    function authToken() {
+        return localStorage.getItem('api_token') || localStorage.getItem('admin_token') || '';
+    }
+
+    async function apiPost(action, payload) {
+        const res = await fetch('api/pedidos.php?action=' + encodeURIComponent(action), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + authToken() },
+            body: JSON.stringify(payload)
+        });
+        if (res.status === 401 || res.status === 403) {
+            window.location.href = 'login.php';
+            throw new Error('Sesión expirada');
+        }
+        return res.json();
+    }
+
+    function toast(msg, ok = true) {
+        const el = document.createElement('div');
+        el.className = 'alert alert-' + (ok ? 'success' : 'danger') + ' py-2 px-3 shadow mb-0';
+        el.textContent = msg;
+        document.getElementById('toast-container').appendChild(el);
+        setTimeout(() => el.remove(), 3500);
+    }
+
+    function fillRiderSelects() {
+        const options = '<option value="">Sin asignar</option>' + lastData.repartidores
+            .map(r => `<option value="${Number(r.id_repartidor)}">${esc(r.nombre_completo)}</option>`)
+            .join('');
+        document.getElementById('pedido-repartidor').innerHTML = options;
+        document.getElementById('asignar-repartidor').innerHTML = options;
+    }
+
+    function abrirAsignar(id) {
+        fillRiderSelects();
+        const pedido = lastData.pedidos.find(p => Number(p.id_pedido) === Number(id));
+        document.getElementById('asignar-id').value = id;
+        document.getElementById('asignar-titulo').textContent = pedido
+            ? '#' + id + ' · ' + (pedido.cliente_nombre || '')
+            : '#' + id;
+        document.getElementById('asignar-repartidor').value = pedido && pedido.id_repartidor
+            ? String(pedido.id_repartidor)
+            : '';
+        document.getElementById('asignar-error').classList.add('d-none');
+        new bootstrap.Modal(document.getElementById('modalAsignar')).show();
+    }
+
+    document.getElementById('modalNuevoPedido').addEventListener('show.bs.modal', fillRiderSelects);
+
+    document.getElementById('form-pedido').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById('pedido-error');
+        errEl.classList.add('d-none');
+        try {
+            const data = await apiPost('crear', {
+                cliente_nombre: document.getElementById('pedido-cliente').value.trim(),
+                direccion_entrega: document.getElementById('pedido-direccion').value.trim(),
+                id_repartidor: Number(document.getElementById('pedido-repartidor').value) || 0
+            });
+            if (data.status !== 'success') throw new Error(data.message || 'Error');
+            bootstrap.Modal.getInstance(document.getElementById('modalNuevoPedido')).hide();
+            document.getElementById('form-pedido').reset();
+            toast('Pedido creado');
+            fetchData();
+        } catch (err) {
+            errEl.textContent = err.message;
+            errEl.classList.remove('d-none');
+        }
+    });
+
+    document.getElementById('btn-asignar').addEventListener('click', async () => {
+        const errEl = document.getElementById('asignar-error');
+        errEl.classList.add('d-none');
+        try {
+            const data = await apiPost('asignar', {
+                id_pedido: Number(document.getElementById('asignar-id').value),
+                id_repartidor: Number(document.getElementById('asignar-repartidor').value) || 0
+            });
+            if (data.status !== 'success') throw new Error(data.message || 'Error');
+            bootstrap.Modal.getInstance(document.getElementById('modalAsignar')).hide();
+            toast('Pedido asignado');
+            fetchData();
+        } catch (err) {
+            errEl.textContent = err.message;
+            errEl.classList.remove('d-none');
+        }
+    });
 
     window.logout = function () {
         localStorage.removeItem('admin_token');
         localStorage.removeItem('api_token');
+        localStorage.removeItem('repartidor_id');
         window.location.href = 'login.php';
     };
 

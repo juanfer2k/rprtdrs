@@ -15,10 +15,11 @@ www/error_log
 www/debug_log.txt
 
 # Carpeta de subidas (se gestiona en el servidor, no en git)
-# Solo ignoramos el contenido, no el .gitkeep
+# Solo ignoramos el contenido, no el .htaccess de protección
 uploads/*
 www/uploads/*
 !www/uploads/.gitkeep
+!www/uploads/.htaccess
 
 # Archivos locales de desarrollo
 conex.local.php
@@ -54,3 +55,4 @@ obtener_ubicaciones.php
 panel.php
 repartidor.html
 style.css
+.aider*

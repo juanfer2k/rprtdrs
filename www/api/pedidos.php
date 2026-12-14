@@ -1,61 +1,47 @@
 <?php
-ini_set('display_errors', 0);
-error_reporting(0);
-header("Content-Type: application/json");
-header("Access-Control-Allow-Origin: *");
-header("Access-Control-Allow-Methods: GET, POST, OPTIONS");
-header("Access-Control-Allow-Headers: Content-Type, Authorization");
+/**
+ * /api/pedidos.php
+ * Headers: Authorization: Bearer <api_token>
+ *
+ * Actions (GET ?action=... / POST ?action=...):
+ *   mis_pedidos   rider: orders assigned to me (default)
+ *   todos         admin: every active order
+ *   update_estado rider/admin: change an order state
+ *   asignar       admin: assign an order to a rider
+ *   crear         admin: create an order
+ */
 
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') { exit(0); }
+require_once __DIR__ . '/_bootstrap.php';
 
-require_once __DIR__ . '/../conex-switch.php';
+$user   = current_user($pdo);
+$uid    = (int) $user['id'];
+$isAdmin = ($user['rol'] ?? '') === 'admin';
+$action = isset($_GET['action']) ? (string) $_GET['action'] : 'mis_pedidos';
+$body   = read_json_body();
 
-// Auth: cualquier usuario activo
-function getUser($pdo) {
-    $headers = function_exists('apache_request_headers') ? apache_request_headers() : array();
-    foreach ($_SERVER as $k => $v) {
-        if (strpos($k, 'HTTP_') === 0) {
-            $name = str_replace(' ', '-', ucwords(strtolower(str_replace('_', ' ', substr($k, 5)))));
-            if (!isset($headers[$name])) $headers[$name] = $v;
-        }
-    }
-    $auth  = isset($headers['Authorization']) ? $headers['Authorization']
-           : (isset($headers['authorization']) ? $headers['authorization'] : '');
-    $token = stripos($auth, 'Bearer ') === 0 ? trim(substr($auth, 7)) : trim($auth);
-    if (!$token) return null;
-    $stmt = $pdo->prepare("SELECT id, rol FROM usuarios WHERE api_token = ? AND activo = 1 LIMIT 1");
-    $stmt->execute(array($token));
-    return $stmt->fetch();
+if (!db_table_exists($pdo, 'pedidos')) {
+    json_fail('La tabla de pedidos no está disponible', 503);
 }
 
-$user = getUser($pdo);
-if (!$user) { http_response_code(401); echo json_encode(array('status'=>'error','message'=>'No autorizado')); exit; }
-
-$uid    = (int)$user['id'];
-$action = isset($_GET['action']) ? $_GET['action'] : 'mis_pedidos';
-$body   = json_decode(file_get_contents('php://input'), true);
-if (!is_array($body)) $body = array();
-
-function jsonOk($data = array()) { echo json_encode(array_merge(array('status'=>'success'), $data)); exit; }
-function jsonErr($msg, $code = 400) { http_response_code($code); echo json_encode(array('status'=>'error','message'=>$msg)); exit; }
+$estadosOk = ['pendiente', 'en camino', 'entregado', 'cancelado'];
 
 switch ($action) {
 
-    // Pedidos asignados al repartidor logueado
     case 'mis_pedidos':
         $stmt = $pdo->prepare("
             SELECT id_pedido, cliente_nombre, direccion_entrega, estado, fecha_creacion
             FROM pedidos
             WHERE id_repartidor = ?
-            ORDER BY FIELD(estado,'en camino','pendiente','entregado'), fecha_creacion DESC
+            ORDER BY FIELD(estado, 'en camino', 'pendiente', 'entregado', 'cancelado'), fecha_creacion DESC
             LIMIT 20
         ");
-        $stmt->execute(array($uid));
-        jsonOk(array('pedidos' => $stmt->fetchAll()));
+        $stmt->execute([$uid]);
+        json_out(['pedidos' => $stmt->fetchAll(PDO::FETCH_ASSOC)]);
 
-    // Admin: todos los pedidos activos con nombre del repartidor
     case 'todos':
-        if ($user['rol'] !== 'admin') jsonErr('Solo admins', 403);
+        if (!$isAdmin) {
+            json_fail('Solo administradores', 403);
+        }
         $pedidos = $pdo->query("
             SELECT p.id_pedido, p.cliente_nombre, p.direccion_entrega, p.estado,
                    p.fecha_creacion, p.id_repartidor,
@@ -64,37 +50,89 @@ switch ($action) {
             LEFT JOIN usuarios u ON u.id = p.id_repartidor
             WHERE p.estado != 'entregado'
             ORDER BY p.fecha_creacion DESC
-        ")->fetchAll();
-        jsonOk(array('pedidos' => $pedidos));
+            LIMIT 200
+        ")->fetchAll(PDO::FETCH_ASSOC);
+        json_out(['pedidos' => $pedidos]);
 
-    // Actualizar estado de un pedido (repartidor solo puede actualizar los suyos)
     case 'update_estado':
-        $id_pedido    = (int)(isset($body['id_pedido'])  ? $body['id_pedido']  : 0);
-        $nuevo_estado = trim(isset($body['estado'])      ? $body['estado']     : '');
-        $estados_ok   = array('pendiente','en camino','entregado','cancelado');
-        if (!$id_pedido || !$nuevo_estado) jsonErr('id_pedido y estado requeridos');
-        if (!in_array($nuevo_estado, $estados_ok)) jsonErr('Estado no válido');
+        $idPedido   = (int) ($body['id_pedido'] ?? 0);
+        $nuevoEstado = trim((string) ($body['estado'] ?? ''));
 
-        if ($user['rol'] === 'admin') {
-            $stmt = $pdo->prepare("UPDATE pedidos SET estado = ? WHERE id_pedido = ?");
-            $stmt->execute(array($nuevo_estado, $id_pedido));
-        } else {
-            $stmt = $pdo->prepare("UPDATE pedidos SET estado = ? WHERE id_pedido = ? AND id_repartidor = ?");
-            $stmt->execute(array($nuevo_estado, $id_pedido, $uid));
+        if (!$idPedido || $nuevoEstado === '') {
+            json_fail('id_pedido y estado requeridos');
         }
-        if (!$stmt->rowCount()) jsonErr('Pedido no encontrado o sin permiso', 404);
-        jsonOk();
+        if (!in_array($nuevoEstado, $estadosOk, true)) {
+            json_fail('Estado no válido');
+        }
 
-    // Asignar pedido a repartidor (admin)
+        $stmt = $pdo->prepare('SELECT id_repartidor, estado FROM pedidos WHERE id_pedido = ? LIMIT 1');
+        $stmt->execute([$idPedido]);
+        $pedido = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$pedido) {
+            json_fail('Pedido no encontrado', 404);
+        }
+
+        if (!$isAdmin) {
+            if ((int) $pedido['id_repartidor'] !== $uid) {
+                json_fail('Sin permiso sobre este pedido', 403);
+            }
+            // A rider may only report progress, not cancel orders.
+            if (!in_array($nuevoEstado, ['en camino', 'entregado'], true)) {
+                json_fail('Estado no permitido para repartidores', 403);
+            }
+        }
+
+        if ($pedido['estado'] === $nuevoEstado) {
+            json_out(['message' => 'Sin cambios']);
+        }
+
+        $pdo->prepare('UPDATE pedidos SET estado = ? WHERE id_pedido = ?')
+            ->execute([$nuevoEstado, $idPedido]);
+        json_out(['message' => 'Estado actualizado']);
+
     case 'asignar':
-        if ($user['rol'] !== 'admin') jsonErr('Solo admins', 403);
-        $id_pedido    = (int)(isset($body['id_pedido'])     ? $body['id_pedido']     : 0);
-        $id_rep       = (int)(isset($body['id_repartidor']) ? $body['id_repartidor'] : 0);
-        if (!$id_pedido) jsonErr('id_pedido requerido');
-        $pdo->prepare("UPDATE pedidos SET id_repartidor = ? WHERE id_pedido = ?")
-            ->execute(array($id_rep ?: null, $id_pedido));
-        jsonOk();
+        if (!$isAdmin) {
+            json_fail('Solo administradores', 403);
+        }
+        $idPedido = (int) ($body['id_pedido'] ?? 0);
+        $idRep    = (int) ($body['id_repartidor'] ?? 0);
+        if (!$idPedido) {
+            json_fail('id_pedido requerido');
+        }
+        if ($idRep) {
+            $chk = $pdo->prepare("SELECT id FROM usuarios WHERE id = ? AND rol = 'repartidor' AND activo = 1 LIMIT 1");
+            $chk->execute([$idRep]);
+            if (!$chk->fetch()) {
+                json_fail('Repartidor no encontrado o inactivo', 404);
+            }
+        }
+        $pdo->prepare('UPDATE pedidos SET id_repartidor = ? WHERE id_pedido = ?')
+            ->execute([$idRep ?: null, $idPedido]);
+        json_out(['message' => 'Pedido asignado']);
+
+    case 'crear':
+        if (!$isAdmin) {
+            json_fail('Solo administradores', 403);
+        }
+        $cliente   = trim((string) ($body['cliente_nombre'] ?? ''));
+        $direccion = trim((string) ($body['direccion_entrega'] ?? ''));
+        $idRep     = (int) ($body['id_repartidor'] ?? 0);
+        if ($cliente === '' || $direccion === '') {
+            json_fail('cliente_nombre y direccion_entrega son obligatorios');
+        }
+        if ($idRep) {
+            $chk = $pdo->prepare("SELECT id FROM usuarios WHERE id = ? AND rol = 'repartidor' AND activo = 1 LIMIT 1");
+            $chk->execute([$idRep]);
+            if (!$chk->fetch()) {
+                json_fail('Repartidor no encontrado o inactivo', 404);
+            }
+        }
+        $pdo->prepare("
+            INSERT INTO pedidos (cliente_nombre, direccion_entrega, estado, id_repartidor, fecha_creacion)
+            VALUES (?, ?, 'pendiente', ?, NOW())
+        ")->execute([$cliente, $direccion, $idRep ?: null]);
+        json_out(['id_pedido' => (int) $pdo->lastInsertId()]);
 
     default:
-        jsonErr('Acción no válida');
+        json_fail('Acción no válida');
 }

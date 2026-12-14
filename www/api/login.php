@@ -1,65 +1,61 @@
 <?php
-ini_set('display_errors', 0);
-error_reporting(0);
-// --- Archivo: www/api/login.php ---
-header("Content-Type: application/json");
-header("Access-Control-Allow-Origin: *");
-header("Access-Control-Allow-Methods: POST");
-header("Access-Control-Allow-Headers: Content-Type");
+/**
+ * POST /api/login.php
+ * Body: { "username": "...", "password": "..." }
+ *
+ * Returns the user's API token, role and id. Tokens are static per user
+ * (stored in usuarios.api_token) and rotated on password change.
+ */
 
-require_once __DIR__ . '/../conex-switch.php';
+require_once __DIR__ . '/_bootstrap.php';
 
-$rawInput = file_get_contents('php://input');
-$data = json_decode($rawInput, true);
-
-if (!is_array($data)) {
+$data = read_json_body();
+if (!$data && isset($_POST['username'])) {
     $data = $_POST;
 }
 
-$username = trim($data['username'] ?? '');
-$password = trim($data['password'] ?? '');
+$username = trim((string) ($data['username'] ?? ''));
+$password = (string) ($data['password'] ?? ''); // NEVER trim passwords
 
 if ($username === '' || $password === '') {
-    http_response_code(400);
-    echo json_encode(["status" => "error", "message" => "Usuario y contraseña requeridos"]);
-    exit;
+    json_fail('Usuario y contraseña requeridos');
 }
 
-try {
-    $stmt = $pdo->prepare("SELECT id, password_hash, rol, api_token FROM usuarios WHERE username = ? AND activo = 1");
-    $stmt->execute([$username]);
-    $user = $stmt->fetch();
+$throttleKey = 'login:' . client_ip() . ':' . strtolower($username);
+throttle_check($throttleKey, 10, 900);
 
-    if ($user && password_verify($password, $user['password_hash'])) {
-        $idRepartidor = null;
-        if (($user['rol'] ?? '') === 'repartidor') {
-            $stmtRep = $pdo->prepare("SELECT id_repartidor FROM repartidores WHERE id_repartidor = ? AND activo = 1 LIMIT 1");
-            $stmtRep->execute([$user['id']]);
-            $rep = $stmtRep->fetch();
+// Used when the user does not exist so both branches take similar time.
+$dummyHash = '$2y$10$83ffbEQQWOA/YIHQbzRajOfI2IBtFNyesoQRKIprdy77t9tTcYUpu';
 
-            if (!$rep) {
-                http_response_code(409);
-                echo json_encode(["status" => "error", "message" => "Perfil de repartidor no vinculado o inactivo"]);
-                exit;
-            }
+$stmt = $pdo->prepare('SELECT id, username, nombre_completo, password_hash, rol, api_token FROM usuarios WHERE username = ? AND activo = 1 LIMIT 1');
+$stmt->execute([$username]);
+$user = $stmt->fetch(PDO::FETCH_ASSOC);
 
-            $idRepartidor = (int)$rep['id_repartidor'];
-        }
+$hash = $user ? (string) $user['password_hash'] : $dummyHash;
+$passwordOk = password_verify($password, $hash);
 
-        // En una app real, generarías un JWT. Aquí usamos el api_token de la DB para simplicidad.
-        echo json_encode([
-            "status" => "success",
-            "token" => $user['api_token'],
-            "rol" => $user['rol'],
-            "id" => (int)$user['id'],
-            "id_repartidor" => $idRepartidor
-        ]);
-    } else {
-        http_response_code(401);
-        echo json_encode(["status" => "error", "message" => "Credenciales inválidas"]);
-    }
-} catch (PDOException $e) {
-    http_response_code(500);
-    echo json_encode(["status" => "error", "message" => "Error en el servidor"]);
+if (!$user || !$passwordOk) {
+    throttle_hit($throttleKey, 900);
+    json_fail('Credenciales inválidas', 401);
 }
-?>
+
+throttle_clear($throttleKey);
+
+// Upgrade old hashes transparently.
+if (password_needs_rehash((string) $user['password_hash'], PASSWORD_DEFAULT)) {
+    $pdo->prepare('UPDATE usuarios SET password_hash = ? WHERE id = ?')
+        ->execute([password_hash($password, PASSWORD_DEFAULT), (int) $user['id']]);
+}
+
+$token = trim((string) ($user['api_token'] ?? ''));
+if ($token === '') {
+    $token = rotate_api_token($pdo, (int) $user['id']);
+}
+
+json_out([
+    'token'         => $token,
+    'rol'           => $user['rol'],
+    'id'            => (int) $user['id'],
+    'id_repartidor' => (int) $user['id'],
+    'nombre'        => $user['nombre_completo'] ?? $user['username'],
+]);
