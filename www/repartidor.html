@@ -279,11 +279,13 @@ document.addEventListener('DOMContentLoaded', function () {
         ? window.Capacitor.registerPlugin('BackgroundGeolocation')
         : null;
     var bgWatcherId = null;
+    var watchActive = false;
 
     function onPosition(lat, lng) {
         lastPos = { lat: lat, lng: lng };
         userMarker.setLatLng([lat, lng]);
-        map.panTo([lat, lng]);
+        // Don't fight the rider if they are browsing the map.
+        if (!map.getBounds().contains([lat, lng])) map.panTo([lat, lng]);
         sendUpdate(false);
     }
 
@@ -320,10 +322,17 @@ document.addEventListener('DOMContentLoaded', function () {
                 onPosition(location.latitude, location.longitude);
             }
         ).then(function (id) {
+            // The rider may have switched to "No disponible" while the plugin
+            // was starting: stop the watcher immediately in that case.
+            if (!watchActive) {
+                BgGeo.removeWatcher({ id: id }).catch(function(){});
+                return;
+            }
             bgWatcherId = id;
         }).catch(function () {
             // Plugin no instalado en este APK: caer al GPS del WebView
             BgGeo = null;
+            if (!watchActive) return;
             startWebWatch();
         });
     }
@@ -336,6 +345,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function stopWatch() {
+        watchActive = false;
         stopBackgroundWatch();
         if (watchId !== null) {
             navigator.geolocation.clearWatch(watchId);
@@ -344,6 +354,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function startWatch() {
+        watchActive = true;
         if (BgGeo) startBackgroundWatch();
         else startWebWatch();
     }
