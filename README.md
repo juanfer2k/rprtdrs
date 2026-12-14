@@ -292,7 +292,21 @@ The APK loads the production URL configured in `capacitor.config.json`. See
 
 ---
 
-## 10. Operations runbook
+## 10. Troubleshooting
+
+| Symptom | Cause / fix |
+|---|---|
+| `401` on every API call after deploying | `Authorization` stripped by CGI/FastCGI. The `SetEnvIf` rule in `www/.htaccess` restores it; on Apache < 2.4.13 also enable `CGIPassAuth On`. |
+| `{"message":"Configuración de base de datos no disponible"}` | `conex.php` is missing on the server (it is never in git). Upload it by FTP. |
+| `429 Demasiados intentos` | Login throttle: wait 15 min or clear `/tmp/rprtdrs_throttle` on the server. |
+| Rider app says `No autorizado` after a password reset | Tokens are rotated on password change/deactivation: log in again. |
+| Old APK gets `401` | It uses the legacy endpoints without a token: rebuild/update the APK. |
+| Admin panel empty / `Acceso denegado` | Logged in with a rider account: the panel requires `rol = admin`. |
+| Map shows no riders | Riders must send at least one position (`track.php`) and be `activo = 1`. |
+
+---
+
+## 11. Operations runbook
 
 | Task | How |
 |---|---|
@@ -307,7 +321,7 @@ The APK loads the production URL configured in `capacitor.config.json`. See
 
 ---
 
-## 11. Audit changelog (this revision)
+## 12. Audit changelog (this revision)
 
 **Critical fixes**
 

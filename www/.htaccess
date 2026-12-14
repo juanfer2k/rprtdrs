@@ -4,6 +4,12 @@
 Options -Indexes
 ServerSignature Off
 
+# En hosts con CGI/FastCGI el header Authorization se pierde a veces.
+# Esto lo reexpone como HTTP_AUTHORIZATION para PHP (los Bearer tokens lo necesitan).
+<IfModule mod_setenvif.c>
+    SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
+</IfModule>
+
 <IfModule mod_headers.c>
     Header always set X-Content-Type-Options "nosniff"
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
