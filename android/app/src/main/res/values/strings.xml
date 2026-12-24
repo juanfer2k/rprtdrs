@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Repartidores</string>
+    <string name="title_activity_main">Repartidores</string>
+    <string name="package_name">org.elcerrito.rprtdrs</string>
+    <string name="custom_url_scheme">org.elcerrito.rprtdrs</string>
+</resources>

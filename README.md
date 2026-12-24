@@ -296,7 +296,7 @@ Valid rider states: `Disponible`, `No disponible`, `En camino a recoger`,
 ## 8. Deployment
 
 `dp.sh` must run **on the production server** (it writes to
-`/home2/elcerrit/elcerritovalle.org/rprtdrs`). It clones `master` from GitHub,
+`/home2/elcerrit/public_html/rprtdrs`). It clones `master` from GitHub,
 validates PHP syntax, rsyncs `www/`, preserves the server-only `conex.php`, and
 fixes permissions.
 

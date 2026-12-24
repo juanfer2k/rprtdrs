@@ -1,21 +1,140 @@
 <!DOCTYPE html>
-<html lang="es" data-bs-theme="dark">
+<html lang="es">
 <head>
     <meta charset="UTF-8">
     <title>Panel Repartidor</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <link rel="stylesheet" href="style.css?v=1.1" />
+    <link rel="stylesheet" href="style.css?v=2.1" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        /* ── Profile modal overlay ── */
+        #perfil-overlay {
+            display: none;
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,.6);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        }
+        #perfil-overlay.open { display: flex; }
+        #perfil-card {
+            background: #1e2130;
+            color: #e4e6eb;
+            color-scheme: dark;
+            border-radius: 16px;
+            padding: 24px;
+            width: min(94vw, 380px);
+            max-height: calc(100vh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+            overflow-y: auto;
+        }
+        #perfil-card h3 { margin: 0 0 16px; font-size: 1.1rem; }
+        #perfil-card label { font-size: .82rem; color: #8b949e; display: block; margin: 12px 0 4px; }
+        #perfil-card input[type=text],
+        #perfil-card input[type=email],
+        #perfil-card input[type=tel],
+        #perfil-card input[type=password] {
+            width: 100%; padding: 8px 10px; border-radius: 8px;
+            border: 1px solid #2e3347; background: #141722; color: #e4e6eb;
+            font-size: .9rem; box-sizing: border-box;
+        }
+        #perfil-card .btn-row { display: flex; gap: 8px; margin-top: 16px; }
+        #perfil-card button { flex: 1; padding: 9px; border-radius: 8px; border: none; cursor: pointer; font-size: .9rem; }
+        .btn-save   { background: #3b82f6; color: #fff; }
+        .btn-cancel { background: #374151; color: #e4e6eb; }
+        #perfil-foto-preview {
+            width: 72px; height: 72px; border-radius: 50%; object-fit: cover;
+            border: 3px solid #3b82f6; display: block; margin: 0 auto 12px;
+            cursor: pointer;
+        }
+        #perfil-foto-input { display: none; }
+        .perfil-msg { font-size: .8rem; margin-top: 10px; padding: 6px 10px; border-radius: 6px; }
+        .perfil-msg.ok  { background: #16a34a22; color: #4ade80; }
+        .perfil-msg.err { background: #dc262622; color: #f87171; }
+        /* ── Pedidos ── */
+        #pedidos-section { margin-top: 12px; }
+        #pedidos-section h3 { font-size: .9rem; text-transform: uppercase; letter-spacing: .06em; color: #6b7280; margin-bottom: 8px; }
+        .pedido-card { background: #1e2130; border-radius: 10px; padding: 12px; margin-bottom: 8px; border-left: 4px solid #3b82f6; }
+        .pedido-card.entregado { border-color: #16a34a; opacity: .6; }
+        .pedido-card .pedido-cliente { font-weight: 600; font-size: .9rem; }
+        .pedido-card .pedido-dir { font-size: .8rem; color: #9ca3af; margin: 2px 0 8px; }
+        .pedido-card .pedido-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+        .pedido-card button { font-size: .75rem; padding: 4px 10px; border-radius: 6px; border: none; cursor: pointer; }
+        .btn-en-camino  { background: #f59e0b; color: #000; }
+        .btn-entregado  { background: #16a34a; color: #fff; }
+        .btn-cancelado  { background: #6b7280; color: #fff; }
+        #pedidos-empty  { font-size: .85rem; color: #6b7280; text-align: center; padding: 12px 0; }
+        .perfil-section-title {
+            font-size: .75rem; text-transform: uppercase; letter-spacing: .06em;
+            color: #6b7280; margin: 20px 0 8px; border-top: 1px solid #2e3347; padding-top: 14px;
+        }
+        #btn-editar-perfil {
+            position: absolute; top: 10px; right: 10px;
+            background: transparent; border: 1px solid #4b5563;
+            color: #9ca3af; border-radius: 8px; padding: 4px 10px;
+            font-size: .8rem; cursor: pointer;
+        }
+        /* ── Caja y compañeros ── */
+        #caja-section, #flota-section { margin-top: 14px; }
+        #caja-section h3, #flota-section h3 {
+            font-size: .85rem; text-transform: uppercase; letter-spacing: .06em;
+            color: #6b7280; margin-bottom: 8px;
+        }
+        .caja-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 8px; }
+        .caja-box { border-radius: 10px; padding: 8px 10px; color: #fff; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+        .caja-box span { font-size: .6rem; text-transform: uppercase; letter-spacing: .06em; opacity: .85; }
+        .caja-box b { font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .caja-box.ingreso { background: #15803d; }
+        .caja-box.costo   { background: #92400e; }
+        .caja-box.gasto   { background: #b91c1c; }
+        .caja-box.balance { background: #1d4ed8; }
+        .gasto-form { display: grid; grid-template-columns: 78px 1fr 78px 34px; gap: 5px; margin-bottom: 8px; }
+        .gasto-form input, .gasto-form select {
+            min-width: 0; padding: 7px 8px; border: 0; border-radius: 8px;
+            background: #141722; color: #e4e6eb; font-size: .76rem;
+            color-scheme: dark;
+        }
+        .gasto-form option { background: #141722; color: #e4e6eb; }
+        .gasto-form button { border: 0; border-radius: 8px; background: #0d9488; color: #fff; font-weight: 700; cursor: pointer; }
+        .caja-lista { display: flex; flex-direction: column; gap: 4px; }
+        .mov-row {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            background: #1e2130; border-radius: 8px; padding: 6px 9px; font-size: .73rem;
+        }
+        .mov-row small { color: #8b949e; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .mov-row b { white-space: nowrap; }
+        .mov-row.gasto b   { color: #f87171; }
+        .mov-row.costo b   { color: #fbbf24; }
+        .mov-row.ingreso b { color: #4ade80; }
+        .flota-item {
+            display: flex; align-items: center; gap: 8px;
+            background: #1e2130; border-radius: 8px; padding: 7px 9px;
+            margin-bottom: 5px; font-size: .75rem; cursor: pointer;
+        }
+        .flota-item .fdot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; flex-shrink: 0; }
+        .flota-item .fname { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .flota-item .fmeta { margin-left: auto; color: #8b949e; font-size: .64rem; white-space: nowrap; }
+        .flota-empty { font-size: .76rem; color: #6b7280; text-align: center; padding: 8px 0; }
+        .sync-info { color: #8b949e; font-size: .68rem; }
+        @media (max-width: 430px) {
+            .gasto-form { grid-template-columns: 1fr 1fr; }
+            #gasto-concepto { grid-column: 1 / -1; }
+        }
+    </style>
 </head>
 <body class="repartidor-view" data-status="unavailable">
 
-<header class="app-header">
+<!-- Redirect if no session -->
+<script>
+    if (!localStorage.getItem('api_token')) {
+        window.location.replace('login.php');
+    }
+</script>
+
+<header class="app-header" style="position:relative">
     <img src="assets/imgs/logo.png" alt="Logo" class="logo">
     <h1>Panel del Repartidor</h1>
-    <button id="theme-toggle" type="button" style="margin-left:auto; border:1px solid #cbd5e1; background:transparent; color:inherit; border-radius:999px; padding:6px 12px; cursor:pointer;">
-        🌙 Oscuro
-    </button>
+    <button id="btn-editar-perfil" onclick="abrirPerfil()">✏️ Perfil</button>
 </header>
 
 <div id="map"></div>
@@ -25,224 +144,731 @@
     <div class="panel-content">
 
         <div id="profile-section">
-            <!-- El perfil se carga automáticamente vía inyección nativa del token/ID -->
             <div id="profile-display">
-                <img id="profile-pic" src="assets/imgs/default-user.png" alt="Foto de perfil">
+                <img id="profile-pic" src="assets/imgs/logo.png" alt="Foto de perfil">
                 <div id="profile-details">
-                    <h4 id="profile-name">Cargando sesión...</h4>
-                    <span id="profile-id">Espere por favor</span>
+                    <h4 id="profile-name">Cargando...</h4>
+                    <span id="profile-id"></span>
                 </div>
             </div>
         </div>
 
         <div id="controls-wrapper" class="disabled">
             <h3>Mi Estado</h3>
-            <div id="status-display">Actual: <span id="current-status">Cargando...</span></div>
-            <button id="status-available">Disponible</button>
-            <button id="status-unavailable">No disponible</button>
-            <button id="status-pickup">En camino a recoger</button>
-            <button id="status-delivered">En camino a entrega</button>
+            <div id="status-display">Actual: <span id="current-status">—</span> <small id="sync-info" class="sync-info"></small></div>
+            <div class="status-grid">
+                <button id="status-available">Disponible</button>
+                <button id="status-unavailable">No disponible</button>
+                <button id="status-pickup">En camino a recoger</button>
+                <button id="status-delivered">En camino a entrega</button>
+            </div>
             <button id="status-order-delivered" class="order-delivered-btn">✓ Pedido Entregado</button>
             <button id="get-location">Actualizar Mi Ubicación</button>
-            <button id="compass-toggle">Activar Brújula</button>
+
+            <div id="pedidos-section">
+                <h3>📦 Mis Pedidos</h3>
+                <div id="pedidos-list"><p id="pedidos-empty">Sin pedidos asignados</p></div>
+            </div>
+
+            <div id="caja-section">
+                <h3>💵 Mi caja · hoy</h3>
+                <div class="caja-grid">
+                    <div class="caja-box ingreso"><span>Ingresos</span><b id="caja-ingresos">$0</b></div>
+                    <div class="caja-box costo"><span>Costos</span><b id="caja-costos">$0</b></div>
+                    <div class="caja-box gasto"><span>Gastos</span><b id="caja-gastos">$0</b></div>
+                    <div class="caja-box balance"><span>Balance</span><b id="caja-balance">$0</b></div>
+                </div>
+                <form id="form-gasto" class="gasto-form">
+                    <select id="gasto-tipo">
+                        <option value="gasto">Gasto</option>
+                        <option value="costo">Costo</option>
+                    </select>
+                    <input id="gasto-concepto" placeholder="Concepto" maxlength="160" required>
+                    <input id="gasto-monto" type="number" min="1" step="100" placeholder="Monto" required>
+                    <button type="submit">＋</button>
+                </form>
+                <div id="caja-lista" class="caja-lista"></div>
+            </div>
+
+            <div id="flota-section">
+                <h3>🛵 Compañeros en línea</h3>
+                <div id="flota-list"><p class="flota-empty">Cargando…</p></div>
+            </div>
+
         </div>
     </div>
 </div>
 
 <div id="toast-container"></div>
 
+<!-- ── Modal de perfil ────────────────────────────────────────────────────── -->
+<div id="perfil-overlay">
+    <div id="perfil-card">
+        <h3>✏️ Mi Perfil</h3>
+
+        <img id="perfil-foto-preview" src="assets/imgs/logo.png" alt="Foto" onclick="document.getElementById('perfil-foto-input').click()">
+        <input type="file" id="perfil-foto-input" accept="image/*">
+        <p style="text-align:center;font-size:.75rem;color:#6b7280;margin:0">Toca la foto para cambiarla</p>
+
+        <label>Nombre</label>
+        <input type="text" id="pf-nombre" readonly style="opacity:.6">
+
+        <label>Teléfono</label>
+        <input type="tel" id="pf-telefono" placeholder="Ej: 3001234567">
+
+        <label>Email</label>
+        <input type="email" id="pf-email" placeholder="correo@ejemplo.com">
+
+        <div id="msg-info" class="perfil-msg" style="display:none"></div>
+
+        <div class="btn-row">
+            <button class="btn-cancel" onclick="cerrarPerfil()">Cancelar</button>
+            <button class="btn-save" onclick="guardarPerfil()">Guardar</button>
+        </div>
+
+        <p class="perfil-section-title">Cambiar Contraseña</p>
+
+        <label>Contraseña actual</label>
+        <input type="password" id="pf-pwd-actual" placeholder="••••••">
+
+        <label>Nueva contraseña</label>
+        <input type="password" id="pf-pwd-nueva" placeholder="Mín. 8 caracteres">
+
+        <label>Repetir nueva contraseña</label>
+        <input type="password" id="pf-pwd-repeat" placeholder="••••••">
+
+        <div id="msg-pwd" class="perfil-msg" style="display:none"></div>
+
+        <div class="btn-row">
+            <button class="btn-save" onclick="cambiarPassword()" style="background:#f59e0b">Cambiar contraseña</button>
+        </div>
+
+        <div class="btn-row" style="margin-top:20px">
+            <button class="btn-cancel" onclick="logout()" style="background:#7f1d1d;color:#fca5a5">Cerrar sesión</button>
+        </div>
+    </div>
+</div>
+
 <script>
-    document.addEventListener('DOMContentLoaded', async () => {
-        const themeToggleBtn = document.getElementById('theme-toggle');
+document.addEventListener('DOMContentLoaded', function () {
+    var FALLBACK_BASE = 'https://elcerritovalle.org/rprtdrs/';
 
-        function renderThemeButton(mode) {
-            themeToggleBtn.textContent = mode === 'light' ? '☀️ Claro' : '🌙 Oscuro';
-        }
+    function resolveBase() {
+        var stored = localStorage.getItem('api_base_url');
+        if (stored) return stored.endsWith('/') ? stored : stored + '/';
+        if (window.Capacitor && window.Capacitor.isNativePlatform()) return FALLBACK_BASE;
+        return window.location.origin + window.location.pathname.replace(/[^/]*$/, '');
+    }
 
-        function applyTheme(theme) {
-            const mode = theme === 'light' ? 'light' : 'dark';
-            document.documentElement.setAttribute('data-bs-theme', mode);
-            localStorage.setItem('theme', mode);
-            renderThemeButton(mode);
-        }
+    var BASE_URL  = resolveBase();
+    var TRACK_URL = BASE_URL + 'api/track.php';
+    var PERFIL_URL= BASE_URL + 'api/repartidor_perfil.php';
+    var FLEET_URL = BASE_URL + 'api/fleet.php';
+    var MOV_URL   = BASE_URL + 'api/movimientos.php';
 
-        (function initTheme() {
-            const savedTheme = localStorage.getItem('theme') || 'dark';
-            applyTheme(savedTheme);
-        })();
+    var apiToken    = localStorage.getItem('api_token');
+    var myId        = Number(localStorage.getItem('repartidor_id') || 0);
+    var watchId     = null;
+    var lastPos     = null;
+    var currentEstado = 'No disponible';
+    var lastSentAt  = 0;
+    var SEND_EVERY  = 15000;
+    var colleagueMarkers = {};
 
-        themeToggleBtn.addEventListener('click', () => {
-            const current = document.documentElement.getAttribute('data-bs-theme') || 'dark';
-            applyTheme(current === 'dark' ? 'light' : 'dark');
+    function headers() {
+        return { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + apiToken };
+    }
+
+    function syncInfo(text) {
+        var el = document.getElementById('sync-info');
+        if (el) el.textContent = text ? '· ' + text : '';
+    }
+
+    function fetchJson(url, options) {
+        return fetch(url, options).then(function (r) {
+            if (!handleAuthStatus(r)) throw new Error('unauthorized');
+            return r.json();
         });
+    }
 
-        // --- CONFIGURACIÓN ---
-        const FALLBACK_NATIVE_BASE_URL = 'https://elcerritovalle.org/rprtdrs/';
+    // ── Mapa ─────────────────────────────────────────────────────────────────
+    var map = L.map('map', { zoomControl: false }).setView([3.68472, -76.31361], 15);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OSM' }).addTo(map);
+    var userMarker = L.marker(map.getCenter()).addTo(map).bindPopup('<b>Mi ubicación</b>');
 
-        function normalizeBaseUrl(url) {
-            if (!url) return '';
-            return url.endsWith('/') ? url : `${url}/`;
-        }
+    // ── Toast ─────────────────────────────────────────────────────────────────
+    function toast(msg, icon) {
+        var el = document.createElement('div');
+        el.className = 'toast show';
+        var iconEl = document.createElement('div');
+        iconEl.className = 'icon';
+        iconEl.textContent = icon || '';
+        var msgEl = document.createElement('div');
+        msgEl.className = 'message';
+        msgEl.textContent = msg;
+        el.appendChild(iconEl);
+        el.appendChild(msgEl);
+        document.getElementById('toast-container').appendChild(el);
+        setTimeout(function() { el.classList.remove('show'); setTimeout(function(){ el.remove(); }, 500); }, 3000);
+    }
 
-        function resolveApiBaseUrl() {
-            const configuredBaseUrl = normalizeBaseUrl(localStorage.getItem('api_base_url') || '');
-            if (configuredBaseUrl) return configuredBaseUrl;
-
-            if (window.Capacitor && window.Capacitor.isNativePlatform()) {
-                return FALLBACK_NATIVE_BASE_URL;
-            }
-
-            const currentPathBase = `${window.location.origin}${window.location.pathname.replace(/[^/]*$/, '')}`;
-            return normalizeBaseUrl(currentPathBase);
-        }
-
-        const BASE_URL = resolveApiBaseUrl();
-        const TRACK_URL = BASE_URL + 'api/track.php';
-
-        let repartidorId = null;
-        let apiToken = null;
-        let lastKnownPosition = null;
-        let watchId = null;
-        let currentEstado = 'No disponible';
-        let lastSentAt = 0;
-        const SEND_EVERY_MS = 15000;
-
-        const controlsWrapper = document.getElementById('controls-wrapper');
-        const statusDisplay = document.getElementById('current-status');
-        const panelToggle = document.getElementById('panel-toggle');
-        const toastContainer = document.getElementById('toast-container');
-        const profileName = document.getElementById('profile-name');
-        const profileIdTag = document.getElementById('profile-id');
-
-        const map = L.map('map', { zoomControl: false }).setView([4.60971, -74.08175], 13);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OSM' }).addTo(map);
-        const userMarker = L.marker(map.getCenter()).addTo(map).bindPopup("<b>Mi ubicación</b>");
-
-        const statusMap = {
-            'status-available': 'Disponible',
-            'status-unavailable': 'No disponible',
-            'status-pickup': 'En camino a recoger',
-            'status-delivered': 'En camino a entrega',
-            'status-order-delivered': 'Pedido Entregado'
-        };
-
-        // --- FUNCIONES ---
-
-        function checkSession() {
-            apiToken = localStorage.getItem('api_token');
-            repartidorId = localStorage.getItem('repartidor_id');
-
-            if (apiToken && repartidorId) {
-                profileName.textContent = "Repartidor #" + repartidorId;
-                profileIdTag.textContent = "Sesión Activa";
-                controlsWrapper.classList.remove('disabled');
-                startWatchingPosition();
-                setStatus('status-unavailable');
-                return true;
-            }
+    // ── Sesión ────────────────────────────────────────────────────────────────
+    function handleAuthStatus(response) {
+        if (response.status === 401 || response.status === 403) {
+            logout();
             return false;
         }
+        return true;
+    }
 
-        // Re-intentar cada segundo hasta que la inyección nativa funcione
-        const sessionInterval = setInterval(() => {
-            if (checkSession()) {
-                clearInterval(sessionInterval);
-                showToast("Sesión iniciada correctamente", "✓");
-            }
-        }, 1000);
-
-        function showToast(message, icon) {
-            const toast = document.createElement('div');
-            toast.className = 'toast show';
-            toast.innerHTML = `<div class="icon">${icon || ''}</div><div class="message">${message}</div>`;
-            toastContainer.appendChild(toast);
-            setTimeout(() => {
-                toast.classList.remove('show');
-                setTimeout(() => toast.remove(), 500);
-            }, 3000);
-        }
-
-        function updateLocation(lat, lng) {
-            lastKnownPosition = { lat, lng };
-            userMarker.setLatLng([lat, lng]);
-            map.panTo([lat, lng]);
-        }
-
-        async function sendUpdate(force = false) {
-            if (!apiToken || !lastKnownPosition) return;
-            const now = Date.now();
-            if (!force && (now - lastSentAt) < SEND_EVERY_MS) return;
-            lastSentAt = now;
-
-            const payload = {
-                lat: lastKnownPosition.lat,
-                lng: lastKnownPosition.lng,
-                estado: currentEstado
-            };
-
-            try {
-                const response = await fetch(TRACK_URL, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${apiToken}`
-                    },
-                    body: JSON.stringify(payload),
-                    mode: 'cors'
-                });
-
-                const result = await response.json();
-                if (result.status === 'success') {
-                    const indicator = document.getElementById('current-status');
-                    indicator.style.color = '#4CAF50';
-                    setTimeout(() => indicator.style.color = '', 1000);
+    // ── Cargar perfil ────────────────────────────────────────────────────────
+    function cargarPerfil() {
+        fetch(PERFIL_URL + '?action=get', { headers: headers() })
+            .then(function(r) {
+                if (!handleAuthStatus(r)) throw new Error('unauthorized');
+                return r.json();
+            })
+            .then(function(d) {
+                if (d.status !== 'success') { toast(d.message || 'Error al cargar el perfil', '!'); return; }
+                var p = d.perfil;
+                document.getElementById('profile-name').textContent = p.nombre_completo || 'Repartidor';
+                document.getElementById('profile-id').textContent   = '@' + (p.username || '');
+                if (p.foto_url) {
+                    var src = BASE_URL + p.foto_url;
+                    document.getElementById('profile-pic').src       = src;
+                    document.getElementById('perfil-foto-preview').src = src;
                 }
-            } catch (err) {
-                console.error('Error sincronizando:', err);
+                document.getElementById('pf-nombre').value   = p.nombre_completo || '';
+                document.getElementById('pf-telefono').value = p.telefono || '';
+                document.getElementById('pf-email').value    = p.email || '';
+                document.getElementById('controls-wrapper').classList.remove('disabled');
+
+                // Reflect the server state without starting/stopping GPS.
+                var initId = 'status-unavailable';
+                if (p.estado === 'Disponible') initId = 'status-available';
+                else if (p.estado === 'En camino a recoger') initId = 'status-pickup';
+                else if (p.estado === 'En camino a entrega') initId = 'status-delivered';
+                else if (p.estado === 'Pedido Entregado') initId = 'status-order-delivered';
+                applyStatusUI(initId);
+                // Resume tracking automatically if the rider left an active
+                // status before closing the app.
+                if (initId !== 'status-unavailable') startWatch();
+            })
+            .catch(function(err) {
+                if (err && err.message === 'unauthorized') return;
+                toast('No se pudo cargar el perfil. Revisa la conexión.', '!');
+            });
+    }
+
+    cargarPerfil();
+
+    // ── GPS ───────────────────────────────────────────────────────────────────
+    // En el APK (Capacitor) se usa el plugin BackgroundGeolocation: corre como
+    // foreground service con notificación persistente, así sigue enviando la
+    // ubicación con la pantalla apagada o la app en segundo plano.
+    // En navegador (web) cae a navigator.geolocation.watchPosition.
+    var BgGeo = (window.Capacitor && window.Capacitor.isNativePlatform() && window.Capacitor.registerPlugin)
+        ? window.Capacitor.registerPlugin('BackgroundGeolocation')
+        : null;
+    var bgWatcherId = null;
+    var watchActive = false;
+
+    function onPosition(lat, lng) {
+        lastPos = { lat: lat, lng: lng };
+        userMarker.setLatLng([lat, lng]);
+        // Don't fight the rider if they are browsing the map.
+        if (!map.getBounds().contains([lat, lng])) map.panTo([lat, lng]);
+        sendUpdate(false);
+    }
+
+    function startWebWatch() {
+        syncInfo('GPS navegador');
+        if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+        watchId = navigator.geolocation.watchPosition(
+            function(pos) { onPosition(pos.coords.latitude, pos.coords.longitude); },
+            function() { toast('GPS: sin señal', '!'); syncInfo('sin señal GPS'); },
+            { enableHighAccuracy: true, timeout: 20000, maximumAge: 5000 }
+        );
+    }
+
+    function startBackgroundWatch() {
+        if (bgWatcherId !== null) return; // ya hay un watcher activo
+        BgGeo.addWatcher(
+            {
+                backgroundTitle: 'Rastreo activo',
+                backgroundMessage: 'Compartiendo tu ubicación con el panel',
+                requestPermissions: true,
+                stale: false,
+                distanceFilter: 10
+            },
+            function (location, error) {
+                if (error) {
+                    if (error.code === 'NOT_AUTHORIZED') {
+                        if (window.confirm('La app necesita permiso de ubicación para el rastreo.\n¿Abrir ajustes para activarlo?')) {
+                            BgGeo.openSettings();
+                        }
+                    } else {
+                        toast('GPS: ' + (error.message || 'sin señal'), '!');
+                    }
+                    return;
+                }
+                onPosition(location.latitude, location.longitude);
             }
-        }
-
-        async function startWatchingPosition() {
-            if (watchId != null) navigator.geolocation.clearWatch(watchId);
-            watchId = navigator.geolocation.watchPosition((pos) => {
-                updateLocation(pos.coords.latitude, pos.coords.longitude);
-                sendUpdate(false);
-            }, (err) => {
-                showToast("GPS: Permiso denegado o sin señal", "!");
-            }, {
-                enableHighAccuracy: true,
-                timeout: 20000,
-                maximumAge: 5000
-            });
-        }
-
-        function setStatus(newStatusId) {
-            const newStatusText = statusMap[newStatusId];
-            if (!newStatusText) return;
-            currentEstado = newStatusText;
-            statusDisplay.textContent = `Actual: ${newStatusText}`;
-            document.body.setAttribute('data-status', newStatusId.replace('status-', ''));
-            statusButtons.forEach(btn => {
-                btn.classList.remove('active');
-                if (btn.id === newStatusId) btn.classList.add('active');
-            });
-            sendUpdate(true);
-        }
-
-        const statusButtons = controlsWrapper.querySelectorAll('button[id^="status-"]');
-        statusButtons.forEach(btn => btn.addEventListener('click', () => setStatus(btn.id)));
-        panelToggle.addEventListener('click', () => document.getElementById('status-panel').classList.toggle('collapsed'));
-
-        document.getElementById('get-location').addEventListener('click', () => {
-            showToast("Buscando señal GPS...", "🛰️");
-            startWatchingPosition();
+        ).then(function (id) {
+            // The rider may have switched to "No disponible" while the plugin
+            // was starting: stop the watcher immediately in that case.
+            if (!watchActive) {
+                BgGeo.removeWatcher({ id: id }).catch(function(){});
+                return;
+            }
+            bgWatcherId = id;
+            syncInfo('GPS segundo plano');
+        }).catch(function () {
+            // Plugin no instalado en este APK: caer al GPS del WebView
+            BgGeo = null;
+            if (!watchActive) return;
+            startWebWatch();
         });
+    }
 
-        document.getElementById('compass-toggle').addEventListener('click', () => {
-            map.setZoom(18);
-            showToast("Zoom de precisión activado", "🧭");
+    function stopBackgroundWatch() {
+        if (BgGeo && bgWatcherId !== null) {
+            BgGeo.removeWatcher({ id: bgWatcherId }).catch(function(){});
+            bgWatcherId = null;
+        }
+    }
+
+    function stopWatch() {
+        watchActive = false;
+        stopBackgroundWatch();
+        if (watchId !== null) {
+            navigator.geolocation.clearWatch(watchId);
+            watchId = null;
+        }
+        syncInfo('GPS detenido');
+    }
+
+    function startWatch() {
+        watchActive = true;
+        if (BgGeo) startBackgroundWatch();
+        else startWebWatch();
+    }
+
+    function sendUpdate(force) {
+        if (!apiToken || !lastPos) return;
+        var now = Date.now();
+        if (!force && (now - lastSentAt) < SEND_EVERY) return;
+        lastSentAt = now;
+        fetch(TRACK_URL, {
+            method: 'POST',
+            headers: headers(),
+            body: JSON.stringify({ lat: lastPos.lat, lng: lastPos.lng, estado: currentEstado }),
+            mode: 'cors'
+        })
+        .then(function(r) {
+            if (!handleAuthStatus(r)) return null;
+            return r.json();
+        })
+        .then(function(d) {
+            if (!d) return;
+            if (d.status === 'success') {
+                var el = document.getElementById('current-status');
+                el.style.color = '#4CAF50';
+                setTimeout(function() { el.style.color = ''; }, 1000);
+                syncInfo('sincronizado ' + new Date().toLocaleTimeString('es-CO', { hour12: false }));
+            } else {
+                lastSentAt = 0; // retry on the next GPS tick
+                syncInfo('error al sincronizar');
+            }
+        })
+        .catch(function() {
+            lastSentAt = 0; // network error: retry on the next GPS tick
+            syncInfo('sin conexión');
         });
+    }
+
+    // ── Estado ────────────────────────────────────────────────────────────────
+    var statusMap = {
+        'status-available':       'Disponible',
+        'status-unavailable':     'No disponible',
+        'status-pickup':          'En camino a recoger',
+        'status-delivered':       'En camino a entrega',
+        'status-order-delivered': 'Pedido Entregado'
+    };
+
+    function applyStatusUI(id) {
+        var text = statusMap[id];
+        if (!text) return;
+        currentEstado = text;
+        document.getElementById('current-status').textContent = text;
+        document.body.setAttribute('data-status', id.replace('status-', ''));
+        document.querySelectorAll('#controls-wrapper button[id^="status-"]').forEach(function(b) {
+            b.classList.toggle('active', b.id === id);
+        });
+    }
+
+    function setStatus(id) {
+        if (!statusMap[id]) return;
+        applyStatusUI(id);
+        sendUpdate(true);
+        if (id === 'status-unavailable') stopWatch();
+        else startWatch();
+    }
+
+    document.querySelectorAll('#controls-wrapper button[id^="status-"]').forEach(function(btn) {
+        btn.addEventListener('click', function() { setStatus(btn.id); });
     });
+
+    document.getElementById('panel-toggle').addEventListener('click', function() {
+        document.getElementById('status-panel').classList.toggle('collapsed');
+    });
+
+    document.getElementById('get-location').addEventListener('click', function() {
+        toast('Buscando señal GPS...', '🛰️');
+        stopWatch();
+        startWatch();
+    });
+
+    // ── Modal perfil ──────────────────────────────────────────────────────────
+    window.abrirPerfil = function() {
+        document.getElementById('perfil-overlay').classList.add('open');
+    };
+    window.cerrarPerfil = function() {
+        document.getElementById('perfil-overlay').classList.remove('open');
+        ['msg-info','msg-pwd'].forEach(function(id){ document.getElementById(id).style.display='none'; });
+    };
+
+    // Foto preview antes de subir
+    document.getElementById('perfil-foto-input').addEventListener('change', function() {
+        var file = this.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function(e) { document.getElementById('perfil-foto-preview').src = e.target.result; };
+        reader.readAsDataURL(file);
+        subirFoto(file);
+    });
+
+    function subirFoto(file) {
+        var form = new FormData();
+        form.append('foto', file);
+        form.append('token', apiToken);
+        fetch(PERFIL_URL + '?action=upload_photo', {
+            method: 'POST',
+            headers: { 'Authorization': 'Bearer ' + apiToken },
+            body: form
+        })
+            .then(function(r) {
+                if (!handleAuthStatus(r)) throw new Error('unauthorized');
+                return r.json();
+            })
+            .then(function(d) {
+                if (d.status === 'success') {
+                    document.getElementById('profile-pic').src = BASE_URL + d.foto_url;
+                    mostrarMsg('msg-info', 'Foto actualizada', true);
+                } else {
+                    mostrarMsg('msg-info', d.message || 'Error al subir foto', false);
+                }
+            })
+            .catch(function(err) {
+                if (err && err.message === 'unauthorized') return;
+                mostrarMsg('msg-info', 'Error de conexión', false);
+            });
+    }
+
+    window.guardarPerfil = function() {
+        var payload = {
+            telefono: document.getElementById('pf-telefono').value.trim(),
+            email:    document.getElementById('pf-email').value.trim()
+        };
+        fetch(PERFIL_URL + '?action=update_profile', {
+            method: 'POST', headers: headers(), body: JSON.stringify(payload)
+        })
+        .then(function(r) {
+            if (!handleAuthStatus(r)) throw new Error('unauthorized');
+            return r.json();
+        })
+        .then(function(d) {
+            mostrarMsg('msg-info', d.status === 'success' ? 'Guardado correctamente' : (d.message || 'Error'), d.status === 'success');
+        })
+        .catch(function(err) {
+            if (err && err.message === 'unauthorized') return;
+            mostrarMsg('msg-info', 'Error de conexión', false);
+        });
+    };
+
+    window.cambiarPassword = function() {
+        var actual  = document.getElementById('pf-pwd-actual').value;
+        var nueva   = document.getElementById('pf-pwd-nueva').value;
+        var repeat  = document.getElementById('pf-pwd-repeat').value;
+        if (!actual || !nueva) { mostrarMsg('msg-pwd', 'Completa todos los campos', false); return; }
+        if (nueva !== repeat)  { mostrarMsg('msg-pwd', 'Las contraseñas no coinciden', false); return; }
+        if (nueva.length < 8)  { mostrarMsg('msg-pwd', 'Mínimo 8 caracteres', false); return; }
+        fetch(PERFIL_URL + '?action=change_password', {
+            method: 'POST', headers: headers(),
+            body: JSON.stringify({ password_actual: actual, password_nueva: nueva })
+        })
+        .then(function(r) {
+            if (!handleAuthStatus(r)) throw new Error('unauthorized');
+            return r.json();
+        })
+        .then(function(d) {
+            mostrarMsg('msg-pwd', d.status === 'success' ? 'Contraseña actualizada' : (d.message || 'Error'), d.status === 'success');
+            if (d.status === 'success') {
+                // The server rotates the token: keep this session alive.
+                if (d.token) {
+                    apiToken = d.token;
+                    localStorage.setItem('api_token', d.token);
+                }
+                document.getElementById('pf-pwd-actual').value = '';
+                document.getElementById('pf-pwd-nueva').value  = '';
+                document.getElementById('pf-pwd-repeat').value = '';
+            }
+        })
+        .catch(function(err) {
+            if (err && err.message === 'unauthorized') return;
+            mostrarMsg('msg-pwd', 'Error de conexión', false);
+        });
+    };
+
+    function mostrarMsg(id, text, ok) {
+        var el = document.getElementById(id);
+        el.textContent = text;
+        el.className = 'perfil-msg ' + (ok ? 'ok' : 'err');
+        el.style.display = 'block';
+        if (ok) setTimeout(function(){ el.style.display='none'; }, 3000);
+    }
+
+    // ── Dinero ────────────────────────────────────────────────────────────────
+    function fmtMoney(value) {
+        var n = Number(value) || 0;
+        return (n < 0 ? '-' : '') + '$' + Math.abs(n).toLocaleString('es-CO', { maximumFractionDigits: 0 });
+    }
+
+    function lastSeenText(row) {
+        var s = row.segundos_desde_actualizacion;
+        if (s === null || s === undefined || s === '') return 'sin señal';
+        s = Math.max(0, Number(s));
+        if (s < 60) return 'hace ' + s + ' s';
+        if (s < 3600) return 'hace ' + Math.floor(s / 60) + ' min';
+        return 'hace ' + Math.floor(s / 3600) + ' h';
+    }
+
+    // ── Compañeros en el mapa ─────────────────────────────────────────────────
+    function renderFlota(rows) {
+        var others = (rows || []).filter(function (r) { return Number(r.id_repartidor) !== myId; });
+        var seen = {};
+
+        others.forEach(function (r) {
+            if (r.latitud === null || r.latitud === '' || r.longitud === null || r.longitud === '') return;
+            var id = Number(r.id_repartidor);
+            var lat = Number(r.latitud);
+            var lng = Number(r.longitud);
+            var stale = r.segundos_desde_actualizacion === null || Number(r.segundos_desde_actualizacion) > 300;
+            var color = stale ? '#94a3b8' : '#2563eb';
+            var popup = '<b>' + esc(r.nombre_completo) + '</b><br>' + esc(r.estado) +
+                '<br><small>Última ubicación: ' + esc(lastSeenText(r)) + '</small>';
+            seen[id] = true;
+            if (colleagueMarkers[id]) {
+                colleagueMarkers[id].setLatLng([lat, lng]).setStyle({ fillColor: color });
+                colleagueMarkers[id].getPopup().setContent(popup);
+            } else {
+                colleagueMarkers[id] = L.circleMarker([lat, lng], {
+                    radius: 7, weight: 2, color: '#fff', fillColor: color, fillOpacity: .95
+                }).addTo(map).bindPopup(popup);
+            }
+        });
+
+        Object.keys(colleagueMarkers).forEach(function (id) {
+            if (!seen[Number(id)]) {
+                map.removeLayer(colleagueMarkers[id]);
+                delete colleagueMarkers[id];
+            }
+        });
+
+        var list = document.getElementById('flota-list');
+        if (!others.length) {
+            list.innerHTML = '<p class="flota-empty">No hay compañeros activos.</p>';
+            return;
+        }
+        list.innerHTML = others.map(function (r) {
+            var stale = r.segundos_desde_actualizacion === null || Number(r.segundos_desde_actualizacion) > 300;
+            return '<div class="flota-item" data-focus="' + Number(r.id_repartidor) + '">' +
+                '<span class="fdot" style="background:' + (stale ? '#dc2626' : '#16a34a') + '"></span>' +
+                '<span class="fname">' + esc(r.nombre_completo) + '</span>' +
+                '<span class="fmeta">' + esc(r.estado) + ' · ' + esc(lastSeenText(r)) + '</span>' +
+            '</div>';
+        }).join('');
+
+        list.querySelectorAll('[data-focus]').forEach(function (el) {
+            el.addEventListener('click', function () {
+                var marker = colleagueMarkers[Number(el.dataset.focus)];
+                if (marker) {
+                    map.setView(marker.getLatLng(), 17);
+                    marker.openPopup();
+                }
+            });
+        });
+    }
+
+    function cargarFlota() {
+        fetchJson(FLEET_URL, { headers: headers(), cache: 'no-store' })
+            .then(function (d) { if (d.status === 'success') renderFlota(d.repartidores); })
+            .catch(function () {});
+    }
+
+    // ── Mi caja ───────────────────────────────────────────────────────────────
+    function renderCaja(resumen, lista) {
+        var t = (resumen && resumen.totales) || {};
+        document.getElementById('caja-ingresos').textContent = fmtMoney(t.ingresos);
+        document.getElementById('caja-costos').textContent   = fmtMoney(t.costos);
+        document.getElementById('caja-gastos').textContent   = fmtMoney(t.gastos);
+        document.getElementById('caja-balance').textContent  = fmtMoney(t.balance);
+
+        var rows = (lista && lista.movimientos) || [];
+        document.getElementById('caja-lista').innerHTML = rows.length
+            ? rows.map(function (m) {
+                return '<div class="mov-row ' + esc(m.tipo) + '">' +
+                    '<small>' + esc(m.concepto) + '</small>' +
+                    '<b>' + (m.tipo === 'ingreso' ? '+' : '-') + fmtMoney(m.monto) + '</b>' +
+                '</div>';
+            }).join('')
+            : '<p class="flota-empty">Sin movimientos hoy.</p>';
+    }
+
+    function cargarCaja() {
+        var h = headers();
+        Promise.all([
+            fetchJson(MOV_URL + '?action=resumen&period=today', { headers: h, cache: 'no-store' }),
+            fetchJson(MOV_URL + '?action=list&period=today&limit=5', { headers: h, cache: 'no-store' })
+        ]).then(function (res) {
+            renderCaja(res[0], res[1]);
+        }).catch(function () {});
+    }
+
+    document.getElementById('form-gasto').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var concepto = document.getElementById('gasto-concepto').value.trim();
+        var monto = Number(document.getElementById('gasto-monto').value);
+        var tipo = document.getElementById('gasto-tipo').value;
+        if (!concepto || !(monto > 0)) {
+            toast('Completa concepto y monto', '!');
+            return;
+        }
+        fetchJson(MOV_URL + '?action=crear', {
+            method: 'POST',
+            headers: headers(),
+            body: JSON.stringify({ tipo: tipo, concepto: concepto, monto: monto })
+        }).then(function (d) {
+            if (d.status === 'success') {
+                document.getElementById('gasto-concepto').value = '';
+                document.getElementById('gasto-monto').value = '';
+                toast('Movimiento registrado', '✓');
+                cargarCaja();
+            } else {
+                toast(d.message || 'Error', '!');
+            }
+        }).catch(function () { toast('Error de conexión', '!'); });
+    });
+
+    // ── Pedidos ───────────────────────────────────────────────────────────────
+    var PEDIDOS_URL = BASE_URL + 'api/pedidos.php';
+
+    function cargarPedidos() {
+        fetch(PEDIDOS_URL + '?action=mis_pedidos', { headers: headers() })
+            .then(function(r) {
+                if (!handleAuthStatus(r)) return null;
+                return r.json();
+            })
+            .then(function(d) {
+                if (!d || d.status !== 'success') return;
+                renderPedidos(d.pedidos);
+            })
+            .catch(function() {});
+    }
+
+    function renderPedidos(pedidos) {
+        var container = document.getElementById('pedidos-list');
+        if (!pedidos || !pedidos.length) {
+            container.innerHTML = '<p id="pedidos-empty">Sin pedidos asignados</p>';
+            return;
+        }
+        container.innerHTML = pedidos.map(function(p) {
+            var id = Number(p.id_pedido);
+            var estado = esc(p.estado);
+            var esEntregado = p.estado === 'entregado';
+            var badgeColor  = { 'pendiente':'#b45309', 'en camino':'#1d4ed8', 'entregado':'#15803d', 'cancelado':'#475569' }[p.estado] || '#475569';
+            return '<div class="pedido-card' + (esEntregado ? ' entregado' : '') + '">' +
+                '<div class="pedido-cliente">#' + id + ' ' + esc(p.cliente_nombre) +
+                '  <span style="font-size:.7rem;padding:2px 7px;border-radius:99px;background:' + badgeColor + ';color:#fff">' + estado + '</span></div>' +
+                '<div class="pedido-dir">📍 ' + esc(p.direccion_entrega) + '</div>' +
+                (esEntregado ? '' :
+                '<div class="pedido-btns">' +
+                    (p.estado !== 'en camino' ? '<button class="btn-en-camino" onclick="actualizarPedido(' + id + ',\'en camino\')">🚚 En camino</button>' : '') +
+                    '<button class="btn-entregado" onclick="actualizarPedido(' + id + ',\'entregado\')">✓ Entregado</button>' +
+                '</div>') +
+            '</div>';
+        }).join('');
+    }
+
+    function esc(str) {
+        return str == null ? '' : String(str).replace(/[&<>"']/g, function(c) {
+            return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
+        });
+    }
+
+    window.actualizarPedido = function(id_pedido, estado) {
+        fetch(PEDIDOS_URL + '?action=update_estado', {
+            method: 'POST', headers: headers(),
+            body: JSON.stringify({ id_pedido: id_pedido, estado: estado })
+        })
+        .then(function(r) {
+            if (!handleAuthStatus(r)) return null;
+            return r.json();
+        })
+        .then(function(d) {
+            if (!d) return;
+            if (d.status === 'success') { cargarPedidos(); toast('Pedido actualizado', '✓'); }
+            else toast(d.message || 'Error', '!');
+        })
+        .catch(function() { toast('Error de conexión', '!'); });
+    };
+
+    // ── Carga inicial y refresco automático ──────────────────────────────────
+    setTimeout(cargarPedidos, 1500);
+    cargarFlota();
+    cargarCaja();
+    setInterval(cargarPedidos, 30000);
+    setInterval(cargarFlota, 15000);
+    setInterval(cargarCaja, 30000);
+
+    // Heartbeat: sigue reportando la última ubicación conocida aunque el
+    // navegador limite los callbacks de geolocalización en segundo plano.
+    setInterval(function () {
+        if (watchActive && lastPos) sendUpdate(true);
+    }, 20000);
+
+    document.addEventListener('visibilitychange', function () {
+        if (document.hidden) return;
+        sendUpdate(true);
+        cargarFlota();
+        cargarPedidos();
+        cargarCaja();
+    });
+
+    window.addEventListener('online', function () {
+        sendUpdate(true);
+        toast('Conexión restaurada', '✓');
+    });
+
+    window.logout = function() {
+        stopWatch();
+        localStorage.removeItem('api_token');
+        localStorage.removeItem('admin_token');
+        localStorage.removeItem('repartidor_id');
+        localStorage.removeItem('rol');
+        window.location.replace('login.php');
+    };
+});
 </script>
 
 </body>

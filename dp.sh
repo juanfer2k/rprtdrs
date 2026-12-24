@@ -49,13 +49,17 @@ echo "✅ Commit: $COMMIT"
 # ── 3. Validar PHP antes de tocar producción ──────────────────────────────────
 if command -v php >/dev/null 2>&1; then
     echo "🧪 Validando sintaxis PHP..."
-    while IFS= read -r -d '' file; do
+    LINT_LIST="$(mktemp /tmp/rprtdrs_lint.XXXXXX)"
+    find "$TMP_DIR/www" -name '*.php' -print > "$LINT_LIST"
+    while IFS= read -r file; do
         if ! php -l "$file" >/dev/null 2>&1; then
             echo "❌ Error de sintaxis en: $file"
             php -l "$file" || true
+            rm -f "$LINT_LIST"
             exit 1
         fi
-    done < <(find "$TMP_DIR/www" -name '*.php' -print0)
+    done < "$LINT_LIST"
+    rm -f "$LINT_LIST"
     echo "✅ Sintaxis PHP correcta."
 else
     echo "⚠️  PHP no disponible; se omite la validación de sintaxis."
@@ -115,4 +119,4 @@ chmod 755 "$DEPLOY_DIR/uploads" 2>/dev/null || true
 
 echo ""
 echo "✅ Despliegue completado."
-echo "📍 https://elcerritovalle.org/rprtdrs"
+echo "📍 Ruta: $DEPLOY_DIR"

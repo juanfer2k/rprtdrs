@@ -24,6 +24,8 @@ www/uploads/*
 # Archivos locales de desarrollo
 conex.local.php
 www/conex.local.php
+android/app/src/main/assets/public/conex.php
+android/app/src/main/assets/public/conex.local.php
 
 # Archivos temporales / junk
 project_structure.txt

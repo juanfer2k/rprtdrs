@@ -1,21 +1,26 @@
 <?php
-// --- Archivo: www/obtener_ubicaciones.php (VERSIÓN CORREGIDA) ---
+/**
+ * LEGACY endpoint: rider locations for old clients.
+ * Requires an admin Bearer token; new clients should use api/get_admin_data.php.
+ */
 
-header("Content-Type: application/json");
-header("Access-Control-Allow-Origin: *");
+require_once __DIR__ . '/api/_bootstrap.php';
 
-// FORMA ROBUSTA Y DIRECTA DE INCLUIR LA CONEXIÓN
-require_once __DIR__ . '/conex.php';
+current_user($pdo, ['admin']);
 
-try {
-    // La consulta ya está correcta con el alias
-    $stmt = $pdo->query("SELECT id_repartidor, nombre_completo, latitud, longitud, estado, ultima_actualizacion AS ultimo_update, activo FROM repartidores");
-    echo json_encode($stmt->fetchAll());
-} catch (PDOException $e) {
-    http_response_code(500);
-    // Log del error para depuración en el servidor
-    error_log("Error en obtener_ubicaciones.php: " . $e->getMessage());
-    // Mensaje genérico para el frontend
-    echo json_encode(["status" => "error", "message" => "Error al consultar la base de datos."]);
-}
-?>
+$stmt = $pdo->query("
+    SELECT
+        id AS id_repartidor,
+        COALESCE(nombre_completo, username) AS nombre_completo,
+        latitud, longitud,
+        COALESCE(estado, 'No disponible') AS estado,
+        ultima_actualizacion AS ultimo_update,
+        activo
+    FROM usuarios
+    WHERE rol = 'repartidor'
+    ORDER BY id
+");
+
+http_response_code(200);
+header('Content-Type: application/json; charset=utf-8');
+echo json_encode($stmt->fetchAll(PDO::FETCH_ASSOC), JSON_UNESCAPED_UNICODE);
