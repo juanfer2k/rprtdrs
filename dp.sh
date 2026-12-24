@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # ── Configuración ─────────────────────────────────────────────────────────────
-DEPLOY_DIR="/home2/elcerrit/elcerritovalle.org/rprtdrs"
+DEPLOY_DIR="/home2/elcerrit/public_html/rprtdrs"
 REPO_URL="git@github.com:tiparamedicceo/rprtdrs.git"
 BRANCH="master"
 TMP_DIR="$(mktemp -d /tmp/rprtdrs_deploy.XXXXXX)"

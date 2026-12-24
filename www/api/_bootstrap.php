@@ -18,6 +18,10 @@ ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 error_reporting(E_ALL);
 
+// The business runs in El Cerrito, Valle del Cauca. Pin the timezone so
+// "today"/"this week" mean the same in PHP, MySQL DATE columns and the UI.
+date_default_timezone_set('America/Bogota');
+
 if (!headers_sent()) {
     header('Content-Type: application/json; charset=utf-8');
     header('X-Content-Type-Options: nosniff');
@@ -262,6 +266,67 @@ function valid_email(?string $email): bool
 function valid_username(string $username): bool
 {
     return (bool) preg_match('/^[A-Za-z0-9._-]{3,50}$/', $username);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Date ranges (shared by ledger and order history)
+// ─────────────────────────────────────────────────────────────────────────────
+
+function parse_date_param(?string $value): ?string
+{
+    $value = trim((string) $value);
+    if ($value === '') {
+        return null;
+    }
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+        json_fail('Fecha no válida (usa YYYY-MM-DD)');
+    }
+    $date = DateTime::createFromFormat('!Y-m-d', $value);
+    if (!$date || $date->format('Y-m-d') !== $value) {
+        json_fail('Fecha no válida (usa YYYY-MM-DD)');
+    }
+    return $value;
+}
+
+/** @return array{0:string,1:string,2:string} [period, from, to] */
+function period_bounds(string $period): array
+{
+    $today = new DateTimeImmutable('today');
+    switch ($period) {
+        case 'week':
+            $start = $today->modify('monday this week');
+            break;
+        case 'month':
+            $start = $today->modify('first day of this month');
+            break;
+        case 'all':
+            return ['all', '2000-01-01', $today->format('Y-m-d')];
+        case 'today':
+        default:
+            $period = 'today';
+            $start = $today;
+    }
+    return [$period, $start->format('Y-m-d'), $today->format('Y-m-d')];
+}
+
+/** Period tabs or an explicit desde/hasta range. */
+function resolve_range(array $query): array
+{
+    $desde = parse_date_param($query['desde'] ?? null);
+    $hasta = parse_date_param($query['hasta'] ?? null);
+    if ($desde !== null || $hasta !== null) {
+        $desde = $desde ?? $hasta;
+        $hasta = $hasta ?? $desde;
+        if ($desde > $hasta) {
+            json_fail('El rango de fechas está invertido');
+        }
+        $days = (new DateTimeImmutable($desde))->diff(new DateTimeImmutable($hasta))->days;
+        if ($days > 366) {
+            json_fail('Rango máximo: 366 días');
+        }
+        return ['custom', $desde, $hasta];
+    }
+    return period_bounds((string) ($query['period'] ?? 'today'));
 }
 
 /** Minimum password policy used everywhere. */

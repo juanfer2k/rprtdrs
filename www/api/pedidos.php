@@ -133,6 +133,68 @@ switch ($action) {
         ")->execute([$cliente, $direccion, $idRep ?: null]);
         json_out(['id_pedido' => (int) $pdo->lastInsertId()]);
 
+    case 'historial':
+        [$period, $from, $to] = resolve_range($_GET);
+
+        $page   = max(1, (int) ($_GET['page'] ?? 1));
+        $limit  = min(100, max(1, (int) ($_GET['limit'] ?? 20)));
+        $offset = ($page - 1) * $limit;
+
+        $where  = ['p.fecha_creacion BETWEEN ? AND ?'];
+        $params = [$from . ' 00:00:00', $to . ' 23:59:59'];
+
+        if (!$isAdmin) {
+            $where[] = 'p.id_repartidor = ?';
+            $params[] = $uid;
+        } elseif (!empty($_GET['id_repartidor'])) {
+            $where[] = 'p.id_repartidor = ?';
+            $params[] = (int) $_GET['id_repartidor'];
+        }
+
+        $estado = strtolower(trim((string) ($_GET['estado'] ?? '')));
+        if ($estado === 'activos') {
+            $where[] = "p.estado NOT IN ('entregado','cancelado')";
+        } elseif (in_array($estado, $estadosOk, true)) {
+            $where[] = 'p.estado = ?';
+            $params[] = $estado;
+        }
+
+        $q = trim((string) ($_GET['q'] ?? ''));
+        if ($q !== '') {
+            $where[] = '(p.cliente_nombre LIKE ? OR p.direccion_entrega LIKE ?)';
+            $like = '%' . $q . '%';
+            array_push($params, $like, $like);
+        }
+
+        $whereSql = implode(' AND ', $where);
+
+        $count = $pdo->prepare("SELECT COUNT(*) FROM pedidos p WHERE $whereSql");
+        $count->execute($params);
+        $total = (int) $count->fetchColumn();
+
+        $stmt = $pdo->prepare("
+            SELECT p.id_pedido, p.cliente_nombre, p.direccion_entrega, p.estado,
+                   p.fecha_creacion, p.id_repartidor,
+                   COALESCE(u.nombre_completo, u.username) AS repartidor_nombre
+            FROM pedidos p
+            LEFT JOIN usuarios u ON u.id = p.id_repartidor
+            WHERE $whereSql
+            ORDER BY p.fecha_creacion DESC, p.id_pedido DESC
+            LIMIT $limit OFFSET $offset
+        ");
+        $stmt->execute($params);
+
+        json_out([
+            'period'  => $period,
+            'desde'   => $from,
+            'hasta'   => $to,
+            'page'    => $page,
+            'limit'   => $limit,
+            'total'   => $total,
+            'pages'   => max(1, (int) ceil($total / $limit)),
+            'pedidos' => $stmt->fetchAll(PDO::FETCH_ASSOC),
+        ]);
+
     default:
         json_fail('Acción no válida');
 }

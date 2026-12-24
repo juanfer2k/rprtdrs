@@ -56,3 +56,6 @@ panel.php
 repartidor.html
 style.css
 .aider*
+
+# Dependencias Node (Capacitor)
+node_modules/

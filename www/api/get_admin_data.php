@@ -16,7 +16,9 @@ $repartidores = $pdo->query("
         COALESCE(nombre_completo, username) AS nombre_completo,
         latitud, longitud,
         COALESCE(estado, 'No disponible') AS estado,
-        ultima_actualizacion, activo
+        ultima_actualizacion,
+        TIMESTAMPDIFF(SECOND, ultima_actualizacion, NOW()) AS segundos_desde_actualizacion,
+        activo
     FROM usuarios
     WHERE rol = 'repartidor' AND activo = 1
     ORDER BY id

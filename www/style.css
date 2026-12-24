@@ -87,10 +87,10 @@ main#main-content { flex-grow: 1; display: flex; overflow: hidden; position: rel
 #controls-wrapper button { display: block; width: 100%; padding: 12px; margin-bottom: 8px; border: 1px solid #ddd; background-color: #f9f9f9; color: #333; border-radius: 8px; font-size: 16px; font-weight: 500; cursor: pointer; transition: background-color 0.2s, color 0.2s, border-color 0.2s; box-sizing: border-box; }
 #controls-wrapper button:hover { background-color: #e9e9e9; }
 #controls-wrapper button.active { color: white; font-weight: bold; }
-#status-available.active { background-color: #28a745; border-color: #28a745; }
-#status-unavailable.active { background-color: #dc3545; border-color: #dc3545; }
-#status-pickup.active { background-color: #ffc107; color: #212529; border-color: #ffc107; }
-#status-delivered.active { background-color: #17a2b8; border-color: #17a2b8; }
+#status-available.active { background-color: #15803d; border-color: #15803d; }
+#status-unavailable.active { background-color: #b91c1c; border-color: #b91c1c; }
+#status-pickup.active { background-color: #fbbf24; color: #111827; border-color: #fbbf24; }
+#status-delivered.active { background-color: #0e7490; border-color: #0e7490; }
 
 
 /* --- TOASTS (repartidor) --- */

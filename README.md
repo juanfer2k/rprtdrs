@@ -7,6 +7,7 @@ active orders on a live map.
 | Surface | File | Who uses it |
 |---|---|---|
 | Admin monitor (map + fleet + orders) | `www/panel.php` | Dispatcher / admin |
+| Accounting (ledger, summary, CSV) | `www/contabilidad.php` | Admin |
 | Rider management (CRUD, passwords, activation) | `www/admin.php` | Admin |
 | Rider app (GPS, status, assigned orders, profile) | `www/repartidor.html` | Delivery rider |
 | Shared login | `www/login.php` | Both roles |
@@ -44,11 +45,16 @@ www/                      ← canonical web root (deployed by dp.sh)
 │   ├── _bootstrap.php    auth, JSON, throttling, error handling (internal)
 │   ├── login.php         POST credentials → api_token + role
 │   ├── track.php         POST rider GPS + status (primary rider endpoint)
+│   ├── fleet.php         live fleet for riders / colleagues
 │   ├── get_admin_data.php GET fleet + active orders (admin)
-│   ├── pedidos.php       orders: list / update / assign / create
+│   ├── pedidos.php       orders: list / update / assign / create / history
+│   ├── movimientos.php   ledger: summary / list / create / edit / CSV
 │   ├── repartidor_perfil.php profile, password, photo
-│   └── admin_repartidores.php rider CRUD (admin)
+│   ├── admin_repartidores.php rider CRUD (admin)
+│   └── health.php        public uptime/DB health check
 ├── panel.php             live map dashboard
+├── contabilidad.php      ledger, per-rider totals, CSV export
+├── historial.php         filterable order history
 ├── admin.php             rider management UI
 ├── repartidor.html       rider mobile app
 ├── login.php             shared login page
@@ -126,6 +132,10 @@ pedidos
   id_pedido, cliente_nombre, direccion_entrega, estado, id_repartidor,
   fecha_creacion
 
+movimientos                     -- caja: ingresos, costos y gastos
+  id, id_repartidor, tipo ('ingreso'|'costo'|'gasto'), concepto, monto,
+  id_pedido, fecha, creado_en
+
 posiciones_historial
   id_repartidor, latitud, longitud, <timestamp>
 ```
@@ -142,6 +152,8 @@ CREATE INDEX idx_usuarios_rol_activo ON usuarios (rol, activo);
 CREATE INDEX idx_hist_repartidor ON posiciones_historial (id_repartidor);
 CREATE INDEX idx_pedidos_estado ON pedidos (estado, fecha_creacion);
 CREATE INDEX idx_pedidos_repartidor ON pedidos (id_repartidor, estado);
+CREATE INDEX idx_mov_repartidor_fecha ON movimientos (id_repartidor, fecha);
+CREATE INDEX idx_mov_fecha ON movimientos (fecha);
 ```
 
 Check for duplicate tokens before creating the unique index:
@@ -184,12 +196,21 @@ Authorization: Bearer <api_token>
 |---|---|---|---|
 | POST | `api/login.php` | public | `{username,password}` → `{token, rol, id}` |
 | POST | `api/track.php` | rider | `{lat,lng,estado}` → update position/status |
+| GET | `api/fleet.php` | any | live fleet for the map / colleagues |
+| GET | `api/movimientos.php?action=resumen&period=today\|week\|month\|all` | any | cash totals |
+| GET | `api/movimientos.php?action=list&tipo=&q=&page=&limit=` | any | filtered ledger |
+| GET | `api/movimientos.php?action=export` | any | ledger as CSV |
+| POST | `api/movimientos.php?action=crear` | any | add `ingreso`/`costo`/`gasto` |
+| POST | `api/movimientos.php?action=editar` | admin | edit a movement |
+| POST | `api/movimientos.php?action=eliminar` | admin | delete a movement |
 | GET | `api/get_admin_data.php` | admin | fleet + active orders |
 | GET | `api/pedidos.php?action=todos` | admin | all active orders |
 | GET | `api/pedidos.php?action=mis_pedidos` | rider | my assigned orders |
 | POST | `api/pedidos.php?action=update_estado` | rider/admin | `{id_pedido,estado}` |
 | POST | `api/pedidos.php?action=asignar` | admin | `{id_pedido,id_repartidor}` |
 | POST | `api/pedidos.php?action=crear` | admin | `{cliente_nombre,direccion_entrega,id_repartidor?}` |
+| GET | `api/pedidos.php?action=historial&period=...&estado=&q=&page=` | admin/rider | paginated order history |
+| GET | `api/health.php` | public | uptime + DB health (200/503) |
 | GET | `api/repartidor_perfil.php?action=get` | any | my profile |
 | POST | `api/repartidor_perfil.php?action=update_profile` | any | `{telefono,email}` |
 | POST | `api/repartidor_perfil.php?action=change_password` | any | `{password_actual,password_nueva}` → new token |
@@ -219,6 +240,23 @@ curl -s -X POST https://elcerritovalle.org/rprtdrs/api/track.php \
 Valid rider states: `Disponible`, `No disponible`, `En camino a recoger`,
 `En camino a entrega`, `Pedido Entregado` (legacy aliases `libre`, `ocupado`,
 `desconectado` are accepted). Unknown states are ignored.
+
+### Caja, flota y segundo plano
+
+- **Panel** (`panel.php`): flat responsive UI. Each rider card shows status,
+  last location clock (`hace 12 s · 03:45:12`), assigned orders and
+  income/cost/expense boxes. Period tabs (today/week/month), movement modal,
+  order creation/assignment, search, pause/resume and 5 s auto-refresh.
+- **Contabilidad** (`contabilidad.php`): global income/cost/expense/balance
+  cards, per-rider summary table, filterable ledger (period or custom range,
+  rider, type, text), pagination, create/edit/delete and CSV export.
+- **Rider app** (`repartidor.html`): colleagues on the map and in a list
+  (15 s), own cash box + expense form (30 s), GPS heartbeat every 20 s while
+  tracking, and immediate refresh when the app returns to the foreground.
+- **Background tracking:** the Capacitor `BackgroundGeolocation` plugin keeps
+  a foreground service running so positions keep flowing to the dashboard and
+  to colleagues even with the screen off. See
+  `docs/INSTRUCCIONES_BACKGROUND.md`.
 
 ---
 
@@ -281,14 +319,19 @@ backs it up and restores it, but a lost `conex.php` takes the site down.
 
 ## 9. Android APK
 
+The APK is a Capacitor WebView around `www/`. `capacitor.config.json` uses
+`webDir: "www"` with no `server.url`, so the APK runs the bundled files.
+
 ```bash
-npm install
+npm install @capacitor/core @capacitor/cli @capacitor/android
+npm install @capacitor-community/background-geolocation
 npx cap copy android
-cd android && ./gradlew assembleRelease
+cd android && ./gradlew assembleDebug
 ```
 
-The APK loads the production URL configured in `capacitor.config.json`. See
-`docs/INSTRUCCIONES_BACKGROUND.md` for background geolocation setup.
+Full checklist (permissions, local API URL, cleartext for LAN testing, test
+matrix): **`docs/APK.md`**. Background geolocation details:
+`docs/INSTRUCCIONES_BACKGROUND.md`.
 
 ---
 
@@ -303,6 +346,7 @@ The APK loads the production URL configured in `capacitor.config.json`. See
 | Old APK gets `401` | It uses the legacy endpoints without a token: rebuild/update the APK. |
 | Admin panel empty / `Acceso denegado` | Logged in with a rider account: the panel requires `rol = admin`. |
 | Map shows no riders | Riders must send at least one position (`track.php`) and be `activo = 1`. |
+| Rider disappears from the map in the APK | Android battery optimization: exclude the app (see `docs/INSTRUCCIONES_BACKGROUND.md`). |
 
 ---
 
@@ -361,3 +405,33 @@ The APK loads the production URL configured in `capacitor.config.json`. See
 - `actualizar.php` / `actualizar_estado.php` now require the rider Bearer token;
   very old APKs without a token receive `401` and must be updated.
 - Passwords shorter than 8 characters must be reset.
+
+---
+
+## 13. Feature revision (Dec 2026)
+
+- Flat dashboard CSS: solid surfaces, no decorative borders or outer margins,
+  responsive drawer on mobile, touch-friendly buttons with focus states.
+- Last-location clock in map popups and rider cards, computed from
+  `TIMESTAMPDIFF` so it does not depend on the server timezone.
+- Cash boxes (income / cost / expense / balance) with today-week-month periods,
+  a movement modal and per-rider totals.
+- Accounting page `contabilidad.php`: summary by rider, filterable/paginated
+  ledger, create/edit/delete, custom date ranges and CSV export.
+- New `api/movimientos.php` + `movimientos` table (auto-created, or apply
+  `sql/movimientos.sql`).
+- New `api/fleet.php`: riders see their colleagues in real time; only active
+  riders are returned and coordinates are hidden after 24 h without updates.
+- Rider app: colleague markers/list, own cash box and expense form, sync
+  indicator, 20 s heartbeat, retry on reconnect and immediate refresh when the
+  app becomes visible again.
+- Background location stays handled by the Capacitor
+  `BackgroundGeolocation` foreground service (see
+  `docs/INSTRUCCIONES_BACKGROUND.md`).
+- Order history page `historial.php` + `api/pedidos.php?action=historial`
+  (date range, rider, state, search, pagination).
+- Public `api/health.php` for uptime monitoring (200/503).
+- Contrast pass on both themes: all text pairs now meet WCAG AA (4.5:1),
+  including money cards, chips, badges, inputs, native options and dark tables.
+- `capacitor.config.json` no longer forces the remote URL, so the APK can be
+  tested with the bundled `www/`; see `docs/APK.md`.

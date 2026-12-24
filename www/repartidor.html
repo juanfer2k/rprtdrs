@@ -21,6 +21,7 @@
         #perfil-card {
             background: #1e2130;
             color: #e4e6eb;
+            color-scheme: dark;
             border-radius: 16px;
             padding: 24px;
             width: min(94vw, 380px);
@@ -73,6 +74,52 @@
             color: #9ca3af; border-radius: 8px; padding: 4px 10px;
             font-size: .8rem; cursor: pointer;
         }
+        /* ── Caja y compañeros ── */
+        #caja-section, #flota-section { margin-top: 14px; }
+        #caja-section h3, #flota-section h3 {
+            font-size: .85rem; text-transform: uppercase; letter-spacing: .06em;
+            color: #6b7280; margin-bottom: 8px;
+        }
+        .caja-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 8px; }
+        .caja-box { border-radius: 10px; padding: 8px 10px; color: #fff; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+        .caja-box span { font-size: .6rem; text-transform: uppercase; letter-spacing: .06em; opacity: .85; }
+        .caja-box b { font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .caja-box.ingreso { background: #15803d; }
+        .caja-box.costo   { background: #92400e; }
+        .caja-box.gasto   { background: #b91c1c; }
+        .caja-box.balance { background: #1d4ed8; }
+        .gasto-form { display: grid; grid-template-columns: 78px 1fr 78px 34px; gap: 5px; margin-bottom: 8px; }
+        .gasto-form input, .gasto-form select {
+            min-width: 0; padding: 7px 8px; border: 0; border-radius: 8px;
+            background: #141722; color: #e4e6eb; font-size: .76rem;
+            color-scheme: dark;
+        }
+        .gasto-form option { background: #141722; color: #e4e6eb; }
+        .gasto-form button { border: 0; border-radius: 8px; background: #0d9488; color: #fff; font-weight: 700; cursor: pointer; }
+        .caja-lista { display: flex; flex-direction: column; gap: 4px; }
+        .mov-row {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            background: #1e2130; border-radius: 8px; padding: 6px 9px; font-size: .73rem;
+        }
+        .mov-row small { color: #8b949e; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .mov-row b { white-space: nowrap; }
+        .mov-row.gasto b   { color: #f87171; }
+        .mov-row.costo b   { color: #fbbf24; }
+        .mov-row.ingreso b { color: #4ade80; }
+        .flota-item {
+            display: flex; align-items: center; gap: 8px;
+            background: #1e2130; border-radius: 8px; padding: 7px 9px;
+            margin-bottom: 5px; font-size: .75rem; cursor: pointer;
+        }
+        .flota-item .fdot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; flex-shrink: 0; }
+        .flota-item .fname { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .flota-item .fmeta { margin-left: auto; color: #8b949e; font-size: .64rem; white-space: nowrap; }
+        .flota-empty { font-size: .76rem; color: #6b7280; text-align: center; padding: 8px 0; }
+        .sync-info { color: #8b949e; font-size: .68rem; }
+        @media (max-width: 430px) {
+            .gasto-form { grid-template-columns: 1fr 1fr; }
+            #gasto-concepto { grid-column: 1 / -1; }
+        }
     </style>
 </head>
 <body class="repartidor-view" data-status="unavailable">
@@ -108,7 +155,7 @@
 
         <div id="controls-wrapper" class="disabled">
             <h3>Mi Estado</h3>
-            <div id="status-display">Actual: <span id="current-status">—</span></div>
+            <div id="status-display">Actual: <span id="current-status">—</span> <small id="sync-info" class="sync-info"></small></div>
             <div class="status-grid">
                 <button id="status-available">Disponible</button>
                 <button id="status-unavailable">No disponible</button>
@@ -122,6 +169,32 @@
                 <h3>📦 Mis Pedidos</h3>
                 <div id="pedidos-list"><p id="pedidos-empty">Sin pedidos asignados</p></div>
             </div>
+
+            <div id="caja-section">
+                <h3>💵 Mi caja · hoy</h3>
+                <div class="caja-grid">
+                    <div class="caja-box ingreso"><span>Ingresos</span><b id="caja-ingresos">$0</b></div>
+                    <div class="caja-box costo"><span>Costos</span><b id="caja-costos">$0</b></div>
+                    <div class="caja-box gasto"><span>Gastos</span><b id="caja-gastos">$0</b></div>
+                    <div class="caja-box balance"><span>Balance</span><b id="caja-balance">$0</b></div>
+                </div>
+                <form id="form-gasto" class="gasto-form">
+                    <select id="gasto-tipo">
+                        <option value="gasto">Gasto</option>
+                        <option value="costo">Costo</option>
+                    </select>
+                    <input id="gasto-concepto" placeholder="Concepto" maxlength="160" required>
+                    <input id="gasto-monto" type="number" min="1" step="100" placeholder="Monto" required>
+                    <button type="submit">＋</button>
+                </form>
+                <div id="caja-lista" class="caja-lista"></div>
+            </div>
+
+            <div id="flota-section">
+                <h3>🛵 Compañeros en línea</h3>
+                <div id="flota-list"><p class="flota-empty">Cargando…</p></div>
+            </div>
+
         </div>
     </div>
 </div>
@@ -190,16 +263,32 @@ document.addEventListener('DOMContentLoaded', function () {
     var BASE_URL  = resolveBase();
     var TRACK_URL = BASE_URL + 'api/track.php';
     var PERFIL_URL= BASE_URL + 'api/repartidor_perfil.php';
+    var FLEET_URL = BASE_URL + 'api/fleet.php';
+    var MOV_URL   = BASE_URL + 'api/movimientos.php';
 
     var apiToken    = localStorage.getItem('api_token');
+    var myId        = Number(localStorage.getItem('repartidor_id') || 0);
     var watchId     = null;
     var lastPos     = null;
     var currentEstado = 'No disponible';
     var lastSentAt  = 0;
     var SEND_EVERY  = 15000;
+    var colleagueMarkers = {};
 
     function headers() {
         return { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + apiToken };
+    }
+
+    function syncInfo(text) {
+        var el = document.getElementById('sync-info');
+        if (el) el.textContent = text ? '· ' + text : '';
+    }
+
+    function fetchJson(url, options) {
+        return fetch(url, options).then(function (r) {
+            if (!handleAuthStatus(r)) throw new Error('unauthorized');
+            return r.json();
+        });
     }
 
     // ── Mapa ─────────────────────────────────────────────────────────────────
@@ -261,6 +350,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 else if (p.estado === 'En camino a entrega') initId = 'status-delivered';
                 else if (p.estado === 'Pedido Entregado') initId = 'status-order-delivered';
                 applyStatusUI(initId);
+                // Resume tracking automatically if the rider left an active
+                // status before closing the app.
+                if (initId !== 'status-unavailable') startWatch();
             })
             .catch(function(err) {
                 if (err && err.message === 'unauthorized') return;
@@ -290,10 +382,11 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function startWebWatch() {
+        syncInfo('GPS navegador');
         if (watchId !== null) navigator.geolocation.clearWatch(watchId);
         watchId = navigator.geolocation.watchPosition(
             function(pos) { onPosition(pos.coords.latitude, pos.coords.longitude); },
-            function() { toast('GPS: sin señal', '!'); },
+            function() { toast('GPS: sin señal', '!'); syncInfo('sin señal GPS'); },
             { enableHighAccuracy: true, timeout: 20000, maximumAge: 5000 }
         );
     }
@@ -329,6 +422,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 return;
             }
             bgWatcherId = id;
+            syncInfo('GPS segundo plano');
         }).catch(function () {
             // Plugin no instalado en este APK: caer al GPS del WebView
             BgGeo = null;
@@ -351,6 +445,7 @@ document.addEventListener('DOMContentLoaded', function () {
             navigator.geolocation.clearWatch(watchId);
             watchId = null;
         }
+        syncInfo('GPS detenido');
     }
 
     function startWatch() {
@@ -380,12 +475,15 @@ document.addEventListener('DOMContentLoaded', function () {
                 var el = document.getElementById('current-status');
                 el.style.color = '#4CAF50';
                 setTimeout(function() { el.style.color = ''; }, 1000);
+                syncInfo('sincronizado ' + new Date().toLocaleTimeString('es-CO', { hour12: false }));
             } else {
                 lastSentAt = 0; // retry on the next GPS tick
+                syncInfo('error al sincronizar');
             }
         })
         .catch(function() {
             lastSentAt = 0; // network error: retry on the next GPS tick
+            syncInfo('sin conexión');
         });
     }
 
@@ -540,6 +638,138 @@ document.addEventListener('DOMContentLoaded', function () {
         if (ok) setTimeout(function(){ el.style.display='none'; }, 3000);
     }
 
+    // ── Dinero ────────────────────────────────────────────────────────────────
+    function fmtMoney(value) {
+        var n = Number(value) || 0;
+        return (n < 0 ? '-' : '') + '$' + Math.abs(n).toLocaleString('es-CO', { maximumFractionDigits: 0 });
+    }
+
+    function lastSeenText(row) {
+        var s = row.segundos_desde_actualizacion;
+        if (s === null || s === undefined || s === '') return 'sin señal';
+        s = Math.max(0, Number(s));
+        if (s < 60) return 'hace ' + s + ' s';
+        if (s < 3600) return 'hace ' + Math.floor(s / 60) + ' min';
+        return 'hace ' + Math.floor(s / 3600) + ' h';
+    }
+
+    // ── Compañeros en el mapa ─────────────────────────────────────────────────
+    function renderFlota(rows) {
+        var others = (rows || []).filter(function (r) { return Number(r.id_repartidor) !== myId; });
+        var seen = {};
+
+        others.forEach(function (r) {
+            if (r.latitud === null || r.latitud === '' || r.longitud === null || r.longitud === '') return;
+            var id = Number(r.id_repartidor);
+            var lat = Number(r.latitud);
+            var lng = Number(r.longitud);
+            var stale = r.segundos_desde_actualizacion === null || Number(r.segundos_desde_actualizacion) > 300;
+            var color = stale ? '#94a3b8' : '#2563eb';
+            var popup = '<b>' + esc(r.nombre_completo) + '</b><br>' + esc(r.estado) +
+                '<br><small>Última ubicación: ' + esc(lastSeenText(r)) + '</small>';
+            seen[id] = true;
+            if (colleagueMarkers[id]) {
+                colleagueMarkers[id].setLatLng([lat, lng]).setStyle({ fillColor: color });
+                colleagueMarkers[id].getPopup().setContent(popup);
+            } else {
+                colleagueMarkers[id] = L.circleMarker([lat, lng], {
+                    radius: 7, weight: 2, color: '#fff', fillColor: color, fillOpacity: .95
+                }).addTo(map).bindPopup(popup);
+            }
+        });
+
+        Object.keys(colleagueMarkers).forEach(function (id) {
+            if (!seen[Number(id)]) {
+                map.removeLayer(colleagueMarkers[id]);
+                delete colleagueMarkers[id];
+            }
+        });
+
+        var list = document.getElementById('flota-list');
+        if (!others.length) {
+            list.innerHTML = '<p class="flota-empty">No hay compañeros activos.</p>';
+            return;
+        }
+        list.innerHTML = others.map(function (r) {
+            var stale = r.segundos_desde_actualizacion === null || Number(r.segundos_desde_actualizacion) > 300;
+            return '<div class="flota-item" data-focus="' + Number(r.id_repartidor) + '">' +
+                '<span class="fdot" style="background:' + (stale ? '#dc2626' : '#16a34a') + '"></span>' +
+                '<span class="fname">' + esc(r.nombre_completo) + '</span>' +
+                '<span class="fmeta">' + esc(r.estado) + ' · ' + esc(lastSeenText(r)) + '</span>' +
+            '</div>';
+        }).join('');
+
+        list.querySelectorAll('[data-focus]').forEach(function (el) {
+            el.addEventListener('click', function () {
+                var marker = colleagueMarkers[Number(el.dataset.focus)];
+                if (marker) {
+                    map.setView(marker.getLatLng(), 17);
+                    marker.openPopup();
+                }
+            });
+        });
+    }
+
+    function cargarFlota() {
+        fetchJson(FLEET_URL, { headers: headers(), cache: 'no-store' })
+            .then(function (d) { if (d.status === 'success') renderFlota(d.repartidores); })
+            .catch(function () {});
+    }
+
+    // ── Mi caja ───────────────────────────────────────────────────────────────
+    function renderCaja(resumen, lista) {
+        var t = (resumen && resumen.totales) || {};
+        document.getElementById('caja-ingresos').textContent = fmtMoney(t.ingresos);
+        document.getElementById('caja-costos').textContent   = fmtMoney(t.costos);
+        document.getElementById('caja-gastos').textContent   = fmtMoney(t.gastos);
+        document.getElementById('caja-balance').textContent  = fmtMoney(t.balance);
+
+        var rows = (lista && lista.movimientos) || [];
+        document.getElementById('caja-lista').innerHTML = rows.length
+            ? rows.map(function (m) {
+                return '<div class="mov-row ' + esc(m.tipo) + '">' +
+                    '<small>' + esc(m.concepto) + '</small>' +
+                    '<b>' + (m.tipo === 'ingreso' ? '+' : '-') + fmtMoney(m.monto) + '</b>' +
+                '</div>';
+            }).join('')
+            : '<p class="flota-empty">Sin movimientos hoy.</p>';
+    }
+
+    function cargarCaja() {
+        var h = headers();
+        Promise.all([
+            fetchJson(MOV_URL + '?action=resumen&period=today', { headers: h, cache: 'no-store' }),
+            fetchJson(MOV_URL + '?action=list&period=today&limit=5', { headers: h, cache: 'no-store' })
+        ]).then(function (res) {
+            renderCaja(res[0], res[1]);
+        }).catch(function () {});
+    }
+
+    document.getElementById('form-gasto').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var concepto = document.getElementById('gasto-concepto').value.trim();
+        var monto = Number(document.getElementById('gasto-monto').value);
+        var tipo = document.getElementById('gasto-tipo').value;
+        if (!concepto || !(monto > 0)) {
+            toast('Completa concepto y monto', '!');
+            return;
+        }
+        fetchJson(MOV_URL + '?action=crear', {
+            method: 'POST',
+            headers: headers(),
+            body: JSON.stringify({ tipo: tipo, concepto: concepto, monto: monto })
+        }).then(function (d) {
+            if (d.status === 'success') {
+                document.getElementById('gasto-concepto').value = '';
+                document.getElementById('gasto-monto').value = '';
+                toast('Movimiento registrado', '✓');
+                cargarCaja();
+            } else {
+                toast(d.message || 'Error', '!');
+            }
+        }).catch(function () { toast('Error de conexión', '!'); });
+    });
+
     // ── Pedidos ───────────────────────────────────────────────────────────────
     var PEDIDOS_URL = BASE_URL + 'api/pedidos.php';
 
@@ -566,7 +796,7 @@ document.addEventListener('DOMContentLoaded', function () {
             var id = Number(p.id_pedido);
             var estado = esc(p.estado);
             var esEntregado = p.estado === 'entregado';
-            var badgeColor  = { 'pendiente':'#f59e0b', 'en camino':'#3b82f6', 'entregado':'#16a34a', 'cancelado':'#6b7280' }[p.estado] || '#6b7280';
+            var badgeColor  = { 'pendiente':'#b45309', 'en camino':'#1d4ed8', 'entregado':'#15803d', 'cancelado':'#475569' }[p.estado] || '#475569';
             return '<div class="pedido-card' + (esEntregado ? ' entregado' : '') + '">' +
                 '<div class="pedido-cliente">#' + id + ' ' + esc(p.cliente_nombre) +
                 '  <span style="font-size:.7rem;padding:2px 7px;border-radius:99px;background:' + badgeColor + ';color:#fff">' + estado + '</span></div>' +
@@ -603,15 +833,39 @@ document.addEventListener('DOMContentLoaded', function () {
         .catch(function() { toast('Error de conexión', '!'); });
     };
 
-    // Cargar pedidos al inicio y cada 30s
+    // ── Carga inicial y refresco automático ──────────────────────────────────
     setTimeout(cargarPedidos, 1500);
+    cargarFlota();
+    cargarCaja();
     setInterval(cargarPedidos, 30000);
+    setInterval(cargarFlota, 15000);
+    setInterval(cargarCaja, 30000);
+
+    // Heartbeat: sigue reportando la última ubicación conocida aunque el
+    // navegador limite los callbacks de geolocalización en segundo plano.
+    setInterval(function () {
+        if (watchActive && lastPos) sendUpdate(true);
+    }, 20000);
+
+    document.addEventListener('visibilitychange', function () {
+        if (document.hidden) return;
+        sendUpdate(true);
+        cargarFlota();
+        cargarPedidos();
+        cargarCaja();
+    });
+
+    window.addEventListener('online', function () {
+        sendUpdate(true);
+        toast('Conexión restaurada', '✓');
+    });
 
     window.logout = function() {
         stopWatch();
         localStorage.removeItem('api_token');
         localStorage.removeItem('admin_token');
         localStorage.removeItem('repartidor_id');
+        localStorage.removeItem('rol');
         window.location.replace('login.php');
     };
 });

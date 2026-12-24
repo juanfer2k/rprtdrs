@@ -17,8 +17,8 @@
             --input-bg: rgba(255, 255, 255, 0.06);
             --input-border: rgba(255, 255, 255, 0.16);
             --input-focus: #7aa2ff;
-            --primary-1: #3b82f6;
-            --primary-2: #2563eb;
+            --primary-1: #2563eb;
+            --primary-2: #1d4ed8;
             --shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
         }
 
@@ -139,7 +139,7 @@
             display: flex;
             align-items: center;
             gap: 8px;
-            background: rgba(15, 22, 44, 0.7);
+            background: var(--card-bg);
             border: 1px solid var(--card-border);
             border-radius: 10px;
             padding: 6px 10px;
@@ -287,6 +287,7 @@
             if (data.status === "success") {
                 localStorage.setItem('api_token', data.token);
                 localStorage.setItem('api_base_url', apiBaseUrl);
+                localStorage.setItem('rol', data.rol);
                 if (data.id_repartidor) {
                     localStorage.setItem('repartidor_id', data.id_repartidor);
                 } else {

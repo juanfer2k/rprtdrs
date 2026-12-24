@@ -43,15 +43,23 @@ Súbelo por `manage_apk.php` como de costumbre.
 
 ## 4. Comportamiento
 
-- Al cargar el perfil arranca el rastreo: notificación persistente
+- El rastreo arranca cuando el repartidor elige un estado distinto de
+  **"No disponible"** (o pulsa **"Actualizar Mi Ubicación"**). Antes de eso no se
+  comparte la ubicación.
+- Con el rastreo activo aparece la notificación persistente
   **"Rastreo activo — Compartiendo tu ubicación con el panel"**.
-- Sigue enviando posición a `api/track.php` cada 15 s (mismo throttle de siempre)
-  con pantalla apagada o app en background.
+- Sigue enviando posición a `api/track.php` cada 15 s con pantalla apagada o app
+  en background (foreground service).
+- Además, mientras el rastreo está activo se reenvía la última posición cada 20 s
+  (*heartbeat*) aunque el WebView limite los callbacks, y al volver a primer plano
+  se sincroniza de inmediato.
 - Estado **"No disponible"** → se detiene el servicio y desaparece la notificación
   (ahorra batería y respeta el descanso del repartidor).
 - Cualquier otro estado → el servicio se reactiva solo.
 - Cerrar sesión también detiene el servicio.
 - Si el usuario niega el permiso, la app ofrece abrir Ajustes directamente.
+- La posición y la hora de última actualización se ven en el panel de administración
+  y en el mapa de los compañeros (`api/fleet.php`).
 
 ## 5. Tip para celulares Xiaomi/Huawei/Oppo
 
