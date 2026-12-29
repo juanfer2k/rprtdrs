@@ -48,6 +48,7 @@ crear_perfil.php
 gestionar_repartidores.php
 get_repartidores.php
 index.php
+!www/index.php
 leaflet.css
 leaflet.js
 login.php
