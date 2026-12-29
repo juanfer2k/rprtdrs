@@ -10,7 +10,8 @@
             document.documentElement.setAttribute('data-retro-theme', t);
         })();
     </script>
-    <link rel="stylesheet" href="style-retro.css?v=1101" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="style-retro.css?v=1102" />
     <script>
         // Sound Manager - Retro 80s solid sounds
         window.Sounds = {
@@ -114,6 +115,7 @@
             document.removeEventListener('click', initAudio);
         }, { once: true });
     </script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
 
 <body class="rider-view">
