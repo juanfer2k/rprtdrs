@@ -435,3 +435,69 @@ matrix): **`docs/APK.md`**. Background geolocation details:
   including money cards, chips, badges, inputs, native options and dark tables.
 - `capacitor.config.json` no longer forces the remote URL, so the APK can be
   tested with the bundled `www/`; see `docs/APK.md`.
+
+---
+
+## 14. Version & Deployment
+
+### Version numbering
+This project uses [Semantic Versioning](https://semver.org/). The version is stored in:
+- `package.json` (frontend/node project) — e.g., `1.1.0`
+- `android/app/build.gradle` (Android APK) — `versionCode` (integer) and `versionName` (string)
+
+To bump a version:
+1. Edit `package.json` → `version` field
+2. Edit `android/app/build.gradle` → `versionCode` (increment by 1) and `versionName` (match package.json)
+3. Rebuild the APK (see Section 9)
+4. Commit both changes together
+
+### Deploy website
+Run the production deploy script **on the server**:
+```bash
+bash dp.sh          # actual deployment
+bash dp.sh --dry-run  # preview only
+```
+After deploying, clear browser cache and verify at `https://elcerritovalle.org/rprtdrs/login.php`.
+
+### Local development container (for live comparison)
+To run the web app locally and compare it with the APK in real time:
+
+#### 1. Start MySQL via Docker
+```bash
+docker run -d --name mysql-local -p 3307:3306 \
+  -e MYSQL_ROOT_PASSWORD=secret -e MYSQL_DATABASE=elcerrit_rprtdrs mysql:8
+```
+
+#### 2. Create local connection config
+```bash
+cat > www/conex.local.php <<'PHP'
+<?php
+$pdo = new PDO('mysql:host=127.0.0.1;port=3307;dbname=elcerrit_rprtdrs;charset=utf8mb4', 'root', 'secret', [
+    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+]);
+PHP
+```
+
+#### 3. Start PHP development server
+```bash
+APP_ENV=local php -S localhost:8080 -t www
+```
+Open <http://localhost:8080/login.php>.
+
+#### 4. Run the APK against the local server
+- **Debug APK**: Build the debug APK (see Section 9), install it on a device/emulator
+- **Configure API URL**: Open the rider app, go to Chrome inspection (`chrome://inspect`), and set:
+  ```js
+  localStorage.setItem('api_base_url', 'http://10.0.2.2:8080/');
+  location.reload();
+  ```
+  Use `10.0.2.2` to refer to the host machine's localhost from an Android emulator.
+- **Allow HTTP**: The debug APK needs `android:usesCleartextTraffic="true"` (already configured in debug builds). Add it to the `<application>` section if needed.
+- Now the APK will talk to your local PHP server while you make changes, allowing live comparison.
+
+#### 5. When done, restore production URL
+```js
+localStorage.removeItem('api_base_url');
+location.reload();
+```
