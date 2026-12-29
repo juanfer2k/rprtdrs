@@ -31,7 +31,7 @@ active orders on a live map.
 - **Frontend:** vanilla HTML/CSS/JS, Bootstrap 5 and Leaflet from CDN.
 - **Mobile:** Capacitor wraps `www/` into the Android APK (`org.elcerrito.rprtdrs`).
 - **Database:** MySQL (`elcerrit_rprtdrs` in production).
-- **Production URL:** <https://elcerritovalle.org/rprtdrs/>
+- **Production URL:** <https://r.araico.com.co/rprtdrs/>
 
 No build step: edit the files and reload.
 
@@ -226,12 +226,12 @@ Authorization: Bearer <api_token>
 
 ```bash
 # Login
-curl -s -X POST https://elcerritovalle.org/rprtdrs/api/login.php \
+curl -s -X POST https://r.araico.com.co/rprtdrs/api/login.php \
   -H 'Content-Type: application/json' \
   -d '{"username":"repartidor1","password":"Secret123!"}'
 
 # Send a position
-curl -s -X POST https://elcerritovalle.org/rprtdrs/api/track.php \
+curl -s -X POST https://r.araico.com.co/rprtdrs/api/track.php \
   -H 'Content-Type: application/json' \
   -H "Authorization: Bearer $TOKEN" \
   -d '{"lat":3.68472,"lng":-76.31361,"estado":"Disponible"}'
@@ -308,7 +308,7 @@ bash dp.sh             # deploy
 
 After deploying:
 
-1. Open <https://elcerritovalle.org/rprtdrs/login.php>.
+1. Open <https://r.araico.com.co/rprtdrs/login.php>.
 2. Hard-refresh the admin panel and rider app (cached JS).
 3. If you changed the APK, rebuild it (section 9).
 
@@ -457,7 +457,7 @@ Run the production deploy script **on the server**:
 bash dp.sh          # actual deployment
 bash dp.sh --dry-run  # preview only
 ```
-After deploying, clear browser cache and verify at `https://elcerritovalle.org/rprtdrs/login.php`.
+After deploying, clear browser cache and verify at `https://r.araico.com.co/rprtdrs/login.php`.
 
 ### Local development container (for live comparison)
 To run the web app locally and compare it with the APK in real time:

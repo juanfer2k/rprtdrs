@@ -3,7 +3,7 @@ set -euo pipefail
 
 # ── Configuración ─────────────────────────────────────────────────────────────
 DEPLOY_DIR="/home2/elcerrit/public_html/rprtdrs"
-REPO_URL="git@github.com:tiparamedicceo/rprtdrs.git"
+REPO_URL="git@github.com:juanfer2k/rprtdrs.git"
 BRANCH="master"
 TMP_DIR="$(mktemp -d /tmp/rprtdrs_deploy.XXXXXX)"
 CONEX_BAK="$(mktemp /tmp/rprtdrs_conex.XXXXXX.php)"
