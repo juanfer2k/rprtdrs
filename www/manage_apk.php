@@ -45,7 +45,7 @@ $size = $exists ? filesize($file_path) : 0;
         })();
     </script>
     <link rel="stylesheet" href="style-retro-pages.css?v=1103" />
-    <link rel="stylesheet" href="style-ui.css?v=1200" />
+    <link rel="stylesheet" href="style-ui.css?v=1201" />
 </head>
 <body>
     <header class="top-nav">

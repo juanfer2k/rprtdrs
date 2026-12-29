@@ -116,7 +116,7 @@
         }, { once: true });
     </script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <link rel="stylesheet" href="style-ui.css?v=1200" />
+    <link rel="stylesheet" href="style-ui.css?v=1201" />
 </head>
 
 <body class="rider-view">
@@ -141,7 +141,7 @@
         <span class="theme-track"><span class="theme-knob"></span></span>
         <span class="theme-text" id="retro-switch-label">DÍA</span>
     </label>
-    <button id="btn-editar-perfil" onclick="abrirPerfil()">✏️ Perfil</button>
+    <button id="btn-editar-perfil" onclick="abrirPerfil()">👤 Mi panel</button>
 </header>
 
 <div id="map"></div>
@@ -211,47 +211,85 @@
 <!-- ── Modal de perfil ────────────────────────────────────────────────────── -->
 <div id="perfil-overlay">
     <div id="perfil-card">
-        <h3>✏️ Mi Perfil</h3>
-
-        <img id="perfil-foto-preview" src="assets/imgs/logo.png" alt="Foto" onclick="document.getElementById('perfil-foto-input').click()">
-        <input type="file" id="perfil-foto-input" accept="image/*">
-        <p style="text-align:center;font-size:.7rem;color:#5a6b7d;margin:0">Toca la foto para cambiarla</p>
-
-        <label>Nombre</label>
-        <input type="text" id="pf-nombre" readonly style="opacity:.6">
-
-        <label>Teléfono</label>
-        <input type="tel" id="pf-telefono" placeholder="Ej: 3001234567">
-
-        <label>Email</label>
-        <input type="email" id="pf-email" placeholder="correo@ejemplo.com">
-
-        <div id="msg-info" class="perfil-msg" style="display:none"></div>
-
-        <div class="btn-row">
-            <button class="btn-cancel" onclick="cerrarPerfil()">Cancelar</button>
-            <button class="btn-save" onclick="guardarPerfil()">Guardar</button>
+        <div class="perfil-head">
+            <h3>👤 Mi Panel</h3>
+            <button type="button" class="perfil-close" onclick="cerrarPerfil()" title="Cerrar">✕</button>
         </div>
 
-        <p class="perfil-section-title">Cambiar Contraseña</p>
-
-        <label>Contraseña actual</label>
-        <input type="password" id="pf-pwd-actual" placeholder="••••••">
-
-        <label>Nueva contraseña</label>
-        <input type="password" id="pf-pwd-nueva" placeholder="Mín. 8 caracteres">
-
-        <label>Repetir nueva contraseña</label>
-        <input type="password" id="pf-pwd-repeat" placeholder="••••••">
-
-        <div id="msg-pwd" class="perfil-msg" style="display:none"></div>
-
-        <div class="btn-row">
-            <button class="btn-save" onclick="cambiarPassword()" style="background:#ddaa00">Cambiar contraseña</button>
+        <div class="perfil-tabs" id="perfil-tabs">
+            <button type="button" class="perfil-tab active" data-ptab="perfil">Perfil</button>
+            <button type="button" class="perfil-tab" data-ptab="pagos">💵 Pagos</button>
+            <button type="button" class="perfil-tab" data-ptab="egresos">📉 Egresos</button>
+            <button type="button" class="perfil-tab" data-ptab="entregas">📦 Entregas</button>
+            <button type="button" class="perfil-tab" data-ptab="clientes">👥 Clientes</button>
         </div>
 
-        <div class="btn-row" style="margin-top:20px">
-            <button class="btn-cancel" onclick="logout()" style="background:#7f1d1d;color:#fca5a5">Cerrar sesión</button>
+        <!-- Perfil -->
+        <div class="perfil-pane active" id="pane-perfil">
+            <img id="perfil-foto-preview" src="assets/imgs/logo.png" alt="Foto" onclick="document.getElementById('perfil-foto-input').click()">
+            <input type="file" id="perfil-foto-input" accept="image/*">
+            <p class="perfil-hint">Toca la foto para cambiarla</p>
+
+            <label>Nombre</label>
+            <input type="text" id="pf-nombre" readonly style="opacity:.6">
+
+            <label>Teléfono</label>
+            <input type="tel" id="pf-telefono" placeholder="Ej: 3001234567">
+
+            <label>Email</label>
+            <input type="email" id="pf-email" placeholder="correo@ejemplo.com">
+
+            <div id="msg-info" class="perfil-msg" style="display:none"></div>
+
+            <div class="btn-row">
+                <button type="button" class="btn-cancel" onclick="cerrarPerfil()">Cancelar</button>
+                <button type="button" class="btn-save" onclick="guardarPerfil()">Guardar</button>
+            </div>
+
+            <p class="perfil-section-title">Cambiar Contraseña</p>
+
+            <label>Contraseña actual</label>
+            <input type="password" id="pf-pwd-actual" placeholder="••••••">
+
+            <label>Nueva contraseña</label>
+            <input type="password" id="pf-pwd-nueva" placeholder="Mín. 8 caracteres">
+
+            <label>Repetir nueva contraseña</label>
+            <input type="password" id="pf-pwd-repeat" placeholder="••••••">
+
+            <div id="msg-pwd" class="perfil-msg" style="display:none"></div>
+
+            <div class="btn-row">
+                <button type="button" class="btn-save" onclick="cambiarPassword()" style="background:var(--amber);color:#111">Cambiar contraseña</button>
+            </div>
+
+            <div class="btn-row" style="margin-top:20px">
+                <button type="button" class="btn-cancel" onclick="logout()" style="background:var(--red);color:#fff">Cerrar sesión</button>
+            </div>
+        </div>
+
+        <!-- Pagos -->
+        <div class="perfil-pane" id="pane-pagos">
+            <div class="hist-summary" id="pagos-summary"></div>
+            <div class="hist-list" id="pagos-list"><p class="hist-empty">Cargando…</p></div>
+        </div>
+
+        <!-- Egresos -->
+        <div class="perfil-pane" id="pane-egresos">
+            <div class="hist-summary" id="egresos-summary"></div>
+            <div class="hist-list" id="egresos-list"><p class="hist-empty">Cargando…</p></div>
+        </div>
+
+        <!-- Entregas -->
+        <div class="perfil-pane" id="pane-entregas">
+            <div class="hist-summary" id="entregas-summary"></div>
+            <div class="hist-list" id="entregas-list"><p class="hist-empty">Cargando…</p></div>
+        </div>
+
+        <!-- Clientes -->
+        <div class="perfil-pane" id="pane-clientes">
+            <div class="hist-summary" id="clientes-summary"></div>
+            <div class="hist-list" id="clientes-list"><p class="hist-empty">Cargando…</p></div>
         </div>
     </div>
 </div>
@@ -895,6 +933,137 @@ document.addEventListener('DOMContentLoaded', function () {
             .catch(function () { showPerfilMsg('msg-info', 'Error de conexión', false); });
         });
     }
+
+    // ── Panel de usuario: pestañas e historial ──────────────────────────────
+    var perfilTabs = document.querySelectorAll('.perfil-tab');
+    var perfilLoaded = { pagos: false, egresos: false, entregas: false, clientes: false };
+
+    function money(value) {
+        var n = Number(value) || 0;
+        return (n < 0 ? '-' : '') + '$' + Math.abs(n).toLocaleString('es-CO', { maximumFractionDigits: 0 });
+    }
+    function shortDate(value) {
+        if (!value) return '—';
+        return String(value).slice(0, 10);
+    }
+    function renderHistSummary(elId, cards) {
+        var el = document.getElementById(elId);
+        if (!el) return;
+        el.innerHTML = cards.map(function (c) {
+            return '<div class="hist-card"><span>' + esc(c.label) + '</span><b>' + esc(c.value) + '</b></div>';
+        }).join('');
+    }
+
+    function cargarPagosEgresos() {
+        Promise.all([
+            fetchJson(MOV_URL + '?action=resumen&period=all', { headers: headers(), cache: 'no-store' }),
+            fetchJson(MOV_URL + '?action=list&period=all&limit=100', { headers: headers(), cache: 'no-store' })
+        ]).then(function (res) {
+            var t = (res[0] && res[0].totales) || {};
+            var rows = (res[1] && res[1].movimientos) || [];
+            var ingresos = rows.filter(function (m) { return m.tipo === 'ingreso'; });
+            var egresos = rows.filter(function (m) { return m.tipo !== 'ingreso'; });
+
+            renderHistSummary('pagos-summary', [
+                { label: 'Total pagos', value: money(t.ingresos) },
+                { label: 'Último pago', value: ingresos.length ? shortDate(ingresos[0].fecha) : '—' }
+            ]);
+            document.getElementById('pagos-list').innerHTML = ingresos.length
+                ? ingresos.map(function (m) {
+                    return '<div class="hist-item"><div><b>' + esc(m.concepto) + '</b><small>' + esc(shortDate(m.fecha)) + '</small></div>' +
+                        '<strong class="hist-pos">+' + money(m.monto) + '</strong></div>';
+                }).join('')
+                : '<p class="hist-empty">Sin pagos registrados.</p>';
+
+            renderHistSummary('egresos-summary', [
+                { label: 'Costos', value: money(t.costos) },
+                { label: 'Gastos', value: money(t.gastos) }
+            ]);
+            document.getElementById('egresos-list').innerHTML = egresos.length
+                ? egresos.map(function (m) {
+                    return '<div class="hist-item"><div><b>' + esc(m.concepto) + '</b><small>' + esc(m.tipo) + ' · ' + esc(shortDate(m.fecha)) + '</small></div>' +
+                        '<strong class="hist-neg">-' + money(m.monto) + '</strong></div>';
+                }).join('')
+                : '<p class="hist-empty">Sin egresos registrados.</p>';
+
+            perfilLoaded.pagos = true;
+            perfilLoaded.egresos = true;
+        }).catch(function () {
+            document.getElementById('pagos-list').innerHTML = '<p class="hist-empty">No se pudo cargar.</p>';
+            document.getElementById('egresos-list').innerHTML = '<p class="hist-empty">No se pudo cargar.</p>';
+        });
+    }
+
+    function cargarEntregas() {
+        fetchJson(PEDIDOS_URL + '?action=historial&period=all&estado=entregado&limit=50', { headers: headers(), cache: 'no-store' })
+            .then(function (d) {
+                var rows = (d && d.pedidos) || [];
+                renderHistSummary('entregas-summary', [
+                    { label: 'Entregas', value: String((d && d.total) || rows.length) },
+                    { label: 'Última entrega', value: rows.length ? shortDate(rows[0].fecha_creacion) : '—' }
+                ]);
+                document.getElementById('entregas-list').innerHTML = rows.length
+                    ? rows.map(function (p) {
+                        return '<div class="hist-item"><div><b>#' + Number(p.id_pedido) + ' · ' + esc(p.cliente_nombre) + '</b>' +
+                            '<small>📍 ' + esc(p.direccion_entrega) + ' · ' + esc(shortDate(p.fecha_creacion)) + '</small></div>' +
+                            '<span class="chip entregado">entregado</span></div>';
+                    }).join('')
+                    : '<p class="hist-empty">Sin entregas registradas.</p>';
+                perfilLoaded.entregas = true;
+            }).catch(function () {
+                document.getElementById('entregas-list').innerHTML = '<p class="hist-empty">No se pudo cargar.</p>';
+            });
+    }
+
+    function cargarClientes() {
+        fetchJson(PEDIDOS_URL + '?action=clientes', { headers: headers(), cache: 'no-store' })
+            .then(function (d) {
+                var rows = (d && d.clientes) || [];
+                var totalEntregados = rows.reduce(function (acc, c) { return acc + Number(c.entregados || 0); }, 0);
+                renderHistSummary('clientes-summary', [
+                    { label: 'Clientes', value: String(rows.length) },
+                    { label: 'Pedidos entregados', value: String(totalEntregados) }
+                ]);
+                document.getElementById('clientes-list').innerHTML = rows.length
+                    ? rows.map(function (c) {
+                        return '<div class="hist-item"><div><b>' + esc(c.cliente_nombre) + '</b>' +
+                            '<small>' + esc(c.total_pedidos) + ' pedidos · ' + esc(c.entregados) + ' entregados · ' + esc(shortDate(c.ultimo_pedido)) + '</small></div>' +
+                            '<span class="chip">' + esc(c.total_pedidos) + '</span></div>';
+                    }).join('')
+                    : '<p class="hist-empty">Sin clientes registrados.</p>';
+                perfilLoaded.clientes = true;
+            }).catch(function () {
+                document.getElementById('clientes-list').innerHTML = '<p class="hist-empty">No se pudo cargar.</p>';
+            });
+    }
+
+    function activarPerfilTab(name) {
+        perfilTabs.forEach(function (b) {
+            b.classList.toggle('active', b.dataset.ptab === name);
+        });
+        document.querySelectorAll('.perfil-pane').forEach(function (p) {
+            p.classList.toggle('active', p.id === 'pane-' + name);
+        });
+        if (name === 'pagos' || name === 'egresos') {
+            if (!perfilLoaded.pagos) cargarPagosEgresos();
+        } else if (name === 'entregas') {
+            if (!perfilLoaded.entregas) cargarEntregas();
+        } else if (name === 'clientes') {
+            if (!perfilLoaded.clientes) cargarClientes();
+        }
+    }
+
+    perfilTabs.forEach(function (btn) {
+        btn.addEventListener('click', function () { activarPerfilTab(btn.dataset.ptab); });
+    });
+
+    // Reset history cache when opening so figures are fresh.
+    var _abrirPerfil = window.abrirPerfil;
+    window.abrirPerfil = function () {
+        perfilLoaded = { pagos: false, egresos: false, entregas: false, clientes: false };
+        activarPerfilTab('perfil');
+        if (_abrirPerfil) _abrirPerfil();
+    };
 
     // ── Carga inicial y refresco automático ──────────────────────────────────
     setTimeout(cargarPedidos, 1500);

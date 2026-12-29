@@ -121,7 +121,7 @@ header('Expires: 0');
         .login-links a { color: var(--brand-primary); text-decoration: none; }
         .login-links a:hover { text-decoration: underline; }
     </style>
-    <link rel="stylesheet" href="style-ui.css?v=1200" />
+    <link rel="stylesheet" href="style-ui.css?v=1201" />
 </head>
 
 <body>

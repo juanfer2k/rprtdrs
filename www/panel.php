@@ -282,7 +282,7 @@
         }
     </style>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <link rel="stylesheet" href="style-ui.css?v=1200" />
+    <link rel="stylesheet" href="style-ui.css?v=1201" />
 </head>
 
 <body>

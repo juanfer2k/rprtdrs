@@ -133,6 +133,33 @@ switch ($action) {
         ")->execute([$cliente, $direccion, $idRep ?: null]);
         json_out(['id_pedido' => (int) $pdo->lastInsertId()]);
 
+    case 'clientes':
+        $where  = ['1=1'];
+        $params = [];
+        if (!$isAdmin) {
+            $where[] = 'p.id_repartidor = ?';
+            $params[] = $uid;
+        } elseif (!empty($_GET['id_repartidor'])) {
+            $where[] = 'p.id_repartidor = ?';
+            $params[] = (int) $_GET['id_repartidor'];
+        }
+        $whereSql = implode(' AND ', $where);
+        $stmt = $pdo->prepare("
+            SELECT COALESCE(p.cliente_nombre, 'Sin nombre') AS cliente_nombre,
+                   COUNT(*) AS total_pedidos,
+                   SUM(CASE WHEN p.estado = 'entregado' THEN 1 ELSE 0 END) AS entregados,
+                   SUM(CASE WHEN p.estado = 'cancelado' THEN 1 ELSE 0 END) AS cancelados,
+                   MAX(p.fecha_creacion) AS ultimo_pedido,
+                   MAX(p.direccion_entrega) AS direccion
+            FROM pedidos p
+            WHERE $whereSql
+            GROUP BY COALESCE(p.cliente_nombre, 'Sin nombre')
+            ORDER BY total_pedidos DESC, ultimo_pedido DESC
+            LIMIT 200
+        ");
+        $stmt->execute($params);
+        json_out(['clientes' => $stmt->fetchAll(PDO::FETCH_ASSOC)]);
+
     case 'historial':
         [$period, $from, $to] = resolve_range($_GET);
 
