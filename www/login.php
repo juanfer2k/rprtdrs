@@ -1,118 +1,234 @@
+<?php
+// Prevent stale HTML/PHP responses in aggressive browser caches.
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
+header('Expires: 0');
+?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Login - Repartidores</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="style-retro.css" />
+    <title>Login - Repartidores</title>
+    <script>
+        // Apply saved theme before first paint (no flash).
+        (function () {
+            var t = localStorage.getItem('retro-theme') || 'light';
+            document.documentElement.setAttribute('data-retro-theme', t);
+        })();
+    </script>
+    <link rel="stylesheet" href="style-retro.css?v=1101" />
     <style>
-        /* ── Login Specific ── */
-        body { min-height: 100vh; background: var(--bg); color: var(--ink); padding: 20px; }
-        .login-wrapper { width: 100%; max-width: 400px; }
+        html, body { height: 100%; }
+        body {
+            margin: 0; overflow: auto; background: var(--bg); color: var(--ink);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
 
-        .logo-link { display: block; text-align: center; margin-bottom: 20px; }
-        .logo-link .logo-img { width: 64px; height: 64px; margin: 0 auto; border-radius: var(--radius-md); object-fit: contain; background: var(--surface); border: var(--border-thin) solid var(--muted); padding: 6px; transition: border-color .12s; }
-        .logo-link .logo-img:hover { border-color: var(--brand-primary); }
-        .logo-text { display: block; text-align: center; font-size: 1.3rem; font-weight: 700; color: var(--brand-primary); letter-spacing: -.02em; margin-top: 8px; }
+        /* Flat top bar */
+        .login-topbar {
+            display: flex; align-items: center; gap: 10px;
+            padding: 10px 16px; background: var(--surface-dark);
+            border-bottom: var(--border-thick) solid var(--brand-primary);
+        }
+        .login-topbar .brand {
+            display: inline-flex; align-items: center; gap: 8px;
+            text-decoration: none; color: var(--ink);
+        }
+        .login-topbar .brand img {
+            width: 36px; height: 36px; object-fit: contain;
+            background: var(--surface); border: var(--border-thin) solid var(--muted);
+            padding: 3px;
+        }
+        .login-topbar .brand span {
+            font-size: 1.05rem; font-weight: 700; color: var(--brand-primary);
+        }
+        .login-topbar .spacer { margin-left: auto; }
 
-        .card { border: var(--border-thin) solid var(--surface-dark); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); }
-        .card .card-body { padding: 20px 16px; }
-        .card .card-title { font-size: 1rem; font-weight: 600; margin-bottom: 16px; padding-bottom: 10px; border-bottom: var(--border-thin) solid var(--surface-dark); text-align: center; }
+        /* Flat page content, left aligned */
+        .login-main {
+            padding: 28px 16px;
+            max-width: 560px;
+        }
+        .login-title {
+            font-size: 1.6rem; margin: 0 0 4px; letter-spacing: -.02em;
+        }
+        .login-sub {
+            margin: 0 0 20px; color: var(--muted); font-size: .85rem;
+        }
+        .login-box {
+            background: var(--surface);
+            border: var(--border-medium) solid var(--muted);
+            padding: 20px 18px;
+        }
+        .login-box h2 {
+            margin: 0 0 16px; font-size: 1rem;
+            padding-bottom: 10px; border-bottom: var(--border-thin) solid var(--surface-dark);
+        }
+        .field { margin-bottom: 12px; }
+        .field label {
+            display: block; margin-bottom: 4px;
+            font-size: .7rem; font-weight: 700; text-transform: uppercase;
+            letter-spacing: .06em; color: var(--muted);
+        }
+        .field input {
+            width: 100%; box-sizing: border-box; padding: 10px 12px;
+            border: var(--border-thin) solid var(--muted);
+            background: var(--surface); color: var(--ink);
+            font-size: .95rem; border-radius: 0;
+        }
+        .field input:focus { outline: 0; border-color: var(--brand-primary); box-shadow: 0 0 0 1px var(--brand-primary); }
 
-        .form-control { width: 100%; padding: 10px 12px; border-radius: var(--radius-sm); border: var(--border-thin) solid var(--muted); background: var(--surface); color: var(--ink); font-size: .95rem; margin-bottom: 10px; transition: border-color .12s; }
-        .form-control:focus { outline: 0; border-color: var(--brand-primary); }
-        .form-control::placeholder { color: var(--muted); opacity: 1; }
+        .btn-login {
+            width: 100%; padding: 11px 12px; margin-top: 4px;
+            background: var(--brand-primary); color: #fff;
+            border: var(--border-thin) solid var(--brand-primary);
+            font-size: .95rem; font-weight: 700; cursor: pointer;
+            border-radius: 0;
+        }
+        .btn-login:hover { background: var(--brand-secondary); }
+        .btn-login:disabled { opacity: .6; cursor: wait; }
 
-        .btn { width: 100%; padding: 10px 12px; border-radius: var(--radius-sm); border: var(--border-thin) solid transparent; font-weight: 600; font-size: .9rem; cursor: pointer; background: transparent; color: var(--muted); transition: all .12s; white-space: nowrap; }
-        .btn-primary { background: var(--brand-primary); color: #fff; border-color: var(--border-thin); }
-        .btn-primary:hover { background: var(--brand-secondary); border-color: var(--border-thin); }
-        .btn:focus-visible { outline: 1px solid var(--brand-primary); outline-offset: 1px; }
+        #alert {
+            display: none; margin-bottom: 12px; padding: 8px 10px;
+            border: var(--border-thin) solid var(--red);
+            background: rgba(204,0,0,.08); color: var(--red);
+            font-size: .82rem;
+        }
 
-        .link { color: var(--muted); text-decoration: none; font-size: .85rem; display: block; text-align: center; margin-top: 10px; }
-        .link:hover { color: var(--brand-primary); }
-
-        .toast { background: rgba(29,41,57,0.9); border: var(--border-thin) solid var(--muted); }
+        .login-links {
+            margin-top: 16px; display: flex; flex-direction: column; gap: 6px;
+            font-size: .8rem; color: var(--muted);
+        }
+        .login-links a { color: var(--brand-primary); text-decoration: none; }
+        .login-links a:hover { text-decoration: underline; }
     </style>
 </head>
 
 <body>
-    <div class="login-wrapper">
-        <a href="index.php" class="logo-link">
-            <img src="assets/imgs/logo.png" alt="Logo" class="logo-img" id="login-logo">
-            <span class="logo-text">Repartidores</span>
+    <header class="login-topbar">
+        <a href="index.html" class="brand" title="Inicio">
+            <img src="assets/imgs/logo.png" alt="Logo" id="login-logo">
+            <span>Repartidores</span>
         </a>
+        <div class="spacer"></div>
+        <label class="analog-switch" title="Cambiar tema día/noche">
+            <input type="checkbox" id="retro-switch">
+            <span class="switch-ball"></span>
+        </label>
+    </header>
 
-        <div class="card">
-            <h3 class="card-title">Identifícate</h3>
+    <main class="login-main">
+        <h1 class="login-title">Repartidores</h1>
+        <p class="login-sub">El Cerrito, Valle del Cauca — acceso al sistema</p>
+
+        <div class="login-box">
+            <h2>Identifícate</h2>
+
+            <div id="alert" role="alert"></div>
 
             <form id="login-form">
-                <div>
-                    <label class="form-label">Usuario</label>
-                    <input type="text" id="username" class="form-control" required placeholder="admin" autocomplete="username">
+                <div class="field">
+                    <label for="username">Usuario</label>
+                    <input type="text" id="username" required placeholder="admin" autocomplete="username">
                 </div>
-                <div>
-                    <label class="form-label">Contraseña</label>
-                    <input type="password" id="password" class="form-control" required placeholder="password" autocomplete="current-password">
+                <div class="field">
+                    <label for="password">Contraseña</label>
+                    <input type="password" id="password" required placeholder="••••••••" autocomplete="current-password">
                 </div>
-                <button type="submit" class="btn btn-primary">Entrar</button>
+                <button type="submit" class="btn-login" id="btn-login">Entrar</button>
             </form>
         </div>
 
-        <p class="link" id="link-repartidor" style="display:none;">¿Eres repartidor? <a href="repartidor.html">Accede a la app</a></p>
-        <p class="link" id="link-admin" style="display:none;">¿Eres admin? <a href="panel.php">Accede al panel</a></p>
-    </div>
+        <div class="login-links">
+            <span>¿Eres repartidor? <a href="repartidor.html">Accede a la app</a></span>
+            <span>¿Eres admin? <a href="panel.php">Accede al panel</a></span>
+        </div>
+    </main>
 
     <script>
-        // Initialize login form
-        document.getElementById('login-form').addEventListener('submit', async function(e) {
-            e.preventDefault();
-            var user = document.getElementById('username').value.trim();
-            var pass = document.getElementById('password').value.trim();
-            var alert = document.getElementById('alert');
-            if (alert) alert.style.display = 'none';
+        // ── Analog 60-70s theme switch ────────────────────────────────────────
+        (function () {
+            var html = document.documentElement;
+            var cb = document.getElementById('retro-switch');
 
-            if (!user || !pass) {
-                if (alert) { alert.textContent = 'Completa usuario y contraseña'; alert.style.display = 'block'; }
-                return;
+            function applyTheme(theme) {
+                html.setAttribute('data-retro-theme', theme);
+                localStorage.setItem('retro-theme', theme);
+                if (cb) cb.checked = (theme === 'dark');
             }
 
-            try {
-                var res = await fetch('api/login.php', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ username: user, password: pass })
+            var current = localStorage.getItem('retro-theme') || 'light';
+            applyTheme(current);
+
+            if (cb) {
+                cb.addEventListener('change', function () {
+                    applyTheme(cb.checked ? 'dark' : 'light');
                 });
-                var data = await res.json();
-
-                if (data.status === 'success') {
-                    localStorage.setItem('api_token', data.token);
-                    localStorage.setItem('rol', data.rol);
-                    if (data.id_repartidor) {
-                        localStorage.setItem('repartidor_id', data.id_repartidor);
-                    } else {
-                        localStorage.setItem('repartidor_id', data.id);
-                    }
-
-                    if (data.rol === 'admin') {
-                        localStorage.setItem('admin_token', data.token);
-                        window.location.href = 'panel.php';
-                    } else if (data.rol === 'repartidor') {
-                        localStorage.setItem('repartidor_id', data.id_repartidor);
-                        window.location.href = 'repartidor.html';
-                    } else {
-                        if (alert) { alert.textContent = 'Rol no reconocido'; alert.style.display = 'block'; }
-                    }
-                } else {
-                    if (alert) { alert.textContent = data.message || 'Credenciales incorrectas'; alert.style.display = 'block'; }
-                }
-            } catch (err) {
-                if (alert) { alert.textContent = 'Error de conexión'; alert.style.display = 'block'; }
             }
-        });
+        })();
 
-        // Animate logo on load
-        var logo = document.getElementById('login-logo');
-        if (logo) { logo.style.transition = 'transform .3s ease'; logo.style.transform = 'scale(0)'; setTimeout(function(){ logo.style.transform = 'scale(1)'; }, 100); }
+        // ── Login ─────────────────────────────────────────────────────────────
+        (function () {
+            var form = document.getElementById('login-form');
+            var alertBox = document.getElementById('alert');
+            var btn = document.getElementById('btn-login');
+
+            function showError(msg) {
+                alertBox.textContent = msg;
+                alertBox.style.display = 'block';
+            }
+
+            form.addEventListener('submit', async function (e) {
+                e.preventDefault();
+                alertBox.style.display = 'none';
+
+                var user = document.getElementById('username').value.trim();
+                var pass = document.getElementById('password').value.trim();
+                if (!user || !pass) {
+                    showError('Completa usuario y contraseña');
+                    return;
+                }
+
+                btn.disabled = true;
+                btn.textContent = 'Entrando…';
+
+                try {
+                    var res = await fetch('api/login.php', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        cache: 'no-store',
+                        body: JSON.stringify({ username: user, password: pass })
+                    });
+                    var data = await res.json();
+
+                    if (data.status === 'success') {
+                        localStorage.setItem('api_token', data.token);
+                        localStorage.setItem('rol', data.rol);
+                        if (data.id_repartidor) {
+                            localStorage.setItem('repartidor_id', data.id_repartidor);
+                        } else {
+                            localStorage.setItem('repartidor_id', data.id);
+                        }
+                        if (data.rol === 'admin') {
+                            localStorage.setItem('admin_token', data.token);
+                            window.location.href = 'panel.php';
+                        } else if (data.rol === 'repartidor') {
+                            window.location.href = 'repartidor.html';
+                        } else {
+                            showError('Rol no reconocido');
+                        }
+                    } else {
+                        showError(data.message || 'Credenciales incorrectas');
+                    }
+                } catch (err) {
+                    showError('Error de conexión con el servidor');
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Entrar';
+                }
+            });
+        })();
     </script>
 </body>
 </html>

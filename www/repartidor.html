@@ -4,7 +4,13 @@
     <meta charset="UTF-8">
     <title>Panel Repartidor</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <link rel="stylesheet" href="style-retro.css" />
+    <script>
+        (function () {
+            var t = localStorage.getItem('retro-theme') || 'light';
+            document.documentElement.setAttribute('data-retro-theme', t);
+        })();
+    </script>
+    <link rel="stylesheet" href="style-retro.css?v=1101" />
     <script>
         // Sound Manager - Retro 80s solid sounds
         window.Sounds = {
@@ -108,66 +114,9 @@
             document.removeEventListener('click', initAudio);
         }, { once: true });
     </script>
-    <style>
-        /* ── Profile modal overlay ── */
-        #perfil-overlay {
-            display: none;
-            position: fixed; inset: 0;
-            background: rgba(29,41,57,.6);
-            z-index: 2000;
-            align-items: center;
-            justify-content: center;
-        }
-        #perfil-overlay.open { display: flex; }
-        #perfil-card {
-            background: #ffffff; color: #1d2939;
-            border-radius: 4px;
-            padding: 20px;
-            width: min(94vw, 360px);
-            max-height: calc(100vh - 40px);
-            overflow-y: auto; border: 1px solid #5a6b7d;
-        }
-        #perfil-card h3 { margin: 0 0 12px; font-size: 1rem; }
-        #perfil-card label { font-size: .75rem; color: #5a6b7d; display: block; margin: 8px 0 4px; }
-        #perfil-card input[type=text],
-        #perfil-card input[type=email],
-        #perfil-card input[type=tel],
-        #perfil-card input[type=password] {
-            width: 100%; padding: 6px 8px; border-radius: 2px;
-            border: 1px solid #5a6b7d; background: #ffffff; color: #1d2939;
-            font-size: .85rem; box-sizing: border-box;
-        }
-        #perfil-card .btn-row { display: flex; gap: 6px; margin-top: 12px; }
-        #perfil-card button { flex: 1; padding: 6px; border-radius: 2px; border: 1px solid #5a6b7d; cursor: pointer; font-size: .82rem; }
-        .btn-save   { background: #0066cc; color: #fff; border-color: #0066cc; }
-        .btn-cancel { background: #e8ecf0; color: #1d2939; border-color: #5a6b7d; }
-        #perfil-foto-preview {
-            width: 64px; height: 64px; border-radius: 50%; object-fit: cover;
-            border: 1px solid #0066cc; display: block; margin: 0 auto 8px;
-            cursor: pointer;
-        }
-        #perfil-foto-input { display: none; }
-        .perfil-msg { font-size: .75rem; margin-top: 6px; padding: 4px 8px; border-radius: 2px; }
-        .perfil-msg.ok  { background: rgba(0,170,88,0.12); color: #00aa55; }
-        .perfil-msg.err { background: rgba(204,0,0,0.12); color: #cc0000; }
-        /* ── Pedidos ── */
-        #pedidos-section { margin-top: 8px; }
-        #pedidos-section h3 { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: #5a6b7d; margin-bottom: 6px; }
-        .pedido-card { background: #ffffff; border-radius: 4px; padding: 8px; margin-bottom: 6px; border: 1px solid #5a6b7d; }
-        .pedido-card.entregado { opacity: .7; border-color: #00aa55; }
-        .pedido-card .pedido-cliente { font-weight: 500; font-size: .85rem; }
-        .pedido-card .pedido-dir { font-size: .7rem; color: #5a6b7d; margin: 2px 0 6px; }
-        .pedido-card .pedido-btns { display: flex; gap: 4px; flex-wrap: wrap; }
-        .pedido-card button { font-size: .65rem; padding: 3px 6px; border-radius: 2px; border: none; cursor: pointer; }
-        .btn-en-camino  { background: #ddaa00; color: #000; border: 1px solid #aa8800; }
-        .btn-entregado  { background: #00aa55; color: #fff; border: 1px solid #008844; }
-        .btn-cancelado  { background: #666666; color: #fff; border: 1px solid #555555; }
-        #pedidos-empty  { font-size: .75rem; color: #5a6b7d; text-align: center; padding: 8px 0; }
-        .sync-info { color: #5a6b7d; font-size: .65rem; }
-    </style>
 </head>
 
-<body>
+<body class="rider-view">
 
 <!-- Redirect if no session -->
 <script>
@@ -176,27 +125,18 @@
     }
 </script>
 
-<!-- Sound Toggle (visible for testing) -->
+<!-- Sound Toggle -->
 <div class="sound-toggle" id="soundToggle" title="Sonidos activados">🔊</div>
 
-<script>
-    // Toggle sound on/off for testing
-    (function() {
-        var enabled = true;
-        var btn = document.getElementById('soundToggle');
-        if (btn) {
-            btn.addEventListener('click', function() {
-                enabled = !enabled;
-                btn.textContent = enabled ? '🔊' : '🔇';
-                btn.title = enabled ? 'Sonidos activados' : 'Sonidos desactivados';
-            });
-        }
-    })();
-</script>
-
-<header class="app-header" style="position:relative">
-    <img src="assets/imgs/logo.png" alt="Logo" class="logo">
+<header class="app-header">
+    <a href="index.html" class="logo-link" title="Inicio">
+        <img src="assets/imgs/logo.png" alt="Logo" class="logo">
+    </a>
     <h1>Panel del Repartidor</h1>
+    <label class="analog-switch" title="Cambiar tema día/noche">
+        <input type="checkbox" id="retro-switch">
+        <span class="switch-ball"></span>
+    </label>
     <button id="btn-editar-perfil" onclick="abrirPerfil()">✏️ Perfil</button>
 </header>
 
@@ -238,7 +178,7 @@
                 <div class="caja-grid">
                     <div class="caja-box ingreso"><span>Ingresos</span><b id="caja-ingresos">$0</b></div>
                     <div class="caja-box costo"><span>Costos</span><b id="caja-costos">$0</b></div>
-                    <div classa caja-box gasto"><span>Gastos</span><b id="caja-gastos">$0</b></div>
+                    <div class="caja-box gasto"><span>Gastos</span><b id="caja-gastos">$0</b></div>
                     <div class="caja-box balance"><span>Balance</span><b id="caja-balance">$0</b></div>
                 </div>
                 <form id="form-gasto" class="gasto-form">
@@ -339,12 +279,17 @@ document.addEventListener('DOMContentLoaded', function () {
     var colleagueMarkers = {};
 
     // ── Sound init ────────────────────────────────────────────────────────────
-    var soundsEnabled = true; // Default enabled
-    // Check if sound toggle exists
+    var soundsEnabled = localStorage.getItem('sounds') !== 'off';
     var soundToggle = document.getElementById('soundToggle');
     if (soundToggle) {
-        // In a real implementation, we'd check a stored preference
-        soundsEnabled = true;
+        soundToggle.textContent = soundsEnabled ? '🔊' : '🔇';
+        soundToggle.title = soundsEnabled ? 'Sonidos activados' : 'Sonidos desactivados';
+        soundToggle.addEventListener('click', function () {
+            soundsEnabled = !soundsEnabled;
+            localStorage.setItem('sounds', soundsEnabled ? 'on' : 'off');
+            soundToggle.textContent = soundsEnabled ? '🔊' : '🔇';
+            soundToggle.title = soundsEnabled ? 'Sonidos activados' : 'Sonidos desactivados';
+        });
     }
 
     function playSound(type) {
@@ -440,19 +385,10 @@ document.addEventListener('DOMContentLoaded', function () {
         btn.addEventListener('click', function() { setStatus(btn.id); });
     });
 
-    // ── Click sound on button press (generic) ───────────────────────────────
-    var origAddEventListener = Element.prototype.addEventListener;
-    Element.prototype.addEventListener = function(type, listener, options) {
-        if ((type === 'click' && this.tagName === 'BUTTON') || (type === 'submit' && this.tagName === 'FORM')) {
-            var wrapped = function(e) {
-                playSound('button');
-                listener.call(this, e);
-            };
-            this.addEventListener(type, wrapped, options);
-        } else {
-            this.addEventListener(type, listener, options);
-        }
-    };
+    // ── Click sound on button press (generic, delegated) ───────────────────
+    document.addEventListener('click', function (e) {
+        if (e.target.closest('button')) playSound('button');
+    });
 
     // ── GPS ───────────────────────────────────────────────────────────────────
     var BgGeo = (window.Capacitor && window.Capacitor.isNativePlatform() && window.Capacitor.registerPlugin)
@@ -810,6 +746,149 @@ document.addEventListener('DOMContentLoaded', function () {
         })
         .catch(function() { toast('Error de conexión', '!'); });
     };
+
+    // ── Analog 60-70s Theme Switch ──────────────────────────────────────────
+    (function () {
+        var html = document.documentElement;
+        var cb = document.getElementById('retro-switch');
+        function applyTheme(theme) {
+            html.setAttribute('data-retro-theme', theme);
+            localStorage.setItem('retro-theme', theme);
+            if (cb) cb.checked = (theme === 'dark');
+        }
+        applyTheme(localStorage.getItem('retro-theme') || 'light');
+        if (cb) {
+            cb.addEventListener('change', function () {
+                applyTheme(cb.checked ? 'dark' : 'light');
+            });
+        }
+    })();
+
+    // ── Panel toggle ────────────────────────────────────────────────────────
+    var statusPanel = document.getElementById('status-panel');
+    var panelToggle = document.getElementById('panel-toggle');
+    if (panelToggle && statusPanel) {
+        panelToggle.addEventListener('click', function () {
+            statusPanel.classList.toggle('collapsed');
+        });
+    }
+
+    // ── Manual location refresh ─────────────────────────────────────────────
+    var getLocBtn = document.getElementById('get-location');
+    if (getLocBtn) {
+        getLocBtn.addEventListener('click', function () {
+            if (!navigator.geolocation) { toast('GPS no disponible', '!'); return; }
+            getLocBtn.disabled = true;
+            navigator.geolocation.getCurrentPosition(
+                function (pos) {
+                    onPosition(pos.coords.latitude, pos.coords.longitude);
+                    sendUpdate(true);
+                    getLocBtn.disabled = false;
+                    toast('Ubicación actualizada', '✓');
+                },
+                function () {
+                    getLocBtn.disabled = false;
+                    toast('GPS: sin señal', '!');
+                },
+                { enableHighAccuracy: true, timeout: 20000, maximumAge: 3000 }
+            );
+        });
+    }
+
+    // ── Profile modal ───────────────────────────────────────────────────────
+    var perfilOverlay = document.getElementById('perfil-overlay');
+
+    window.abrirPerfil = function () {
+        if (perfilOverlay) perfilOverlay.classList.add('open');
+    };
+    window.cerrarPerfil = function () {
+        if (perfilOverlay) perfilOverlay.classList.remove('open');
+    };
+
+    function showPerfilMsg(id, text, ok) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = text;
+        el.className = 'perfil-msg ' + (ok ? 'ok' : 'err');
+        el.style.display = 'block';
+    }
+
+    window.guardarPerfil = function () {
+        var telefono = document.getElementById('pf-telefono').value.trim();
+        var email = document.getElementById('pf-email').value.trim();
+        fetchJson(PERFIL_URL + '?action=update_profile', {
+            method: 'POST',
+            headers: headers(),
+            body: JSON.stringify({ telefono: telefono, email: email })
+        }).then(function (d) {
+            if (d.status === 'success') {
+                showPerfilMsg('msg-info', d.message || 'Perfil actualizado', true);
+                toast('Perfil actualizado', '✓');
+            } else {
+                showPerfilMsg('msg-info', d.message || 'Error al guardar', false);
+            }
+        }).catch(function () { showPerfilMsg('msg-info', 'Error de conexión', false); });
+    };
+
+    window.cambiarPassword = function () {
+        var actual = document.getElementById('pf-pwd-actual').value;
+        var nueva = document.getElementById('pf-pwd-nueva').value;
+        var repeat = document.getElementById('pf-pwd-repeat').value;
+        if (!actual || !nueva) { showPerfilMsg('msg-pwd', 'Completa todos los campos', false); return; }
+        if (nueva.length < 8) { showPerfilMsg('msg-pwd', 'La nueva contraseña debe tener mínimo 8 caracteres', false); return; }
+        if (nueva !== repeat) { showPerfilMsg('msg-pwd', 'Las contraseñas nuevas no coinciden', false); return; }
+        fetchJson(PERFIL_URL + '?action=change_password', {
+            method: 'POST',
+            headers: headers(),
+            body: JSON.stringify({ password_actual: actual, password_nueva: nueva })
+        }).then(function (d) {
+            if (d.status === 'success') {
+                if (d.token) {
+                    localStorage.setItem('api_token', d.token);
+                    apiToken = d.token;
+                }
+                showPerfilMsg('msg-pwd', d.message || 'Contraseña actualizada', true);
+                document.getElementById('pf-pwd-actual').value = '';
+                document.getElementById('pf-pwd-nueva').value = '';
+                document.getElementById('pf-pwd-repeat').value = '';
+                toast('Contraseña actualizada', '✓');
+            } else {
+                showPerfilMsg('msg-pwd', d.message || 'Contraseña actual incorrecta', false);
+            }
+        }).catch(function () { showPerfilMsg('msg-pwd', 'Error de conexión', false); });
+    };
+
+    var fotoInput = document.getElementById('perfil-foto-input');
+    if (fotoInput) {
+        fotoInput.addEventListener('change', function () {
+            var file = fotoInput.files && fotoInput.files[0];
+            if (!file) return;
+            var fd = new FormData();
+            fd.append('foto', file);
+            fetch(PERFIL_URL + '?action=upload_photo', {
+                method: 'POST',
+                headers: { 'Authorization': 'Bearer ' + apiToken },
+                body: fd
+            })
+            .then(function (r) {
+                if (r.status === 401 || r.status === 403) { logout(); return null; }
+                return r.json();
+            })
+            .then(function (d) {
+                if (!d) return;
+                if (d.status === 'success' && d.foto_url) {
+                    var src = BASE_URL + d.foto_url + '?t=' + Date.now();
+                    document.getElementById('profile-pic').src = src;
+                    document.getElementById('perfil-foto-preview').src = src;
+                    showPerfilMsg('msg-info', 'Foto actualizada', true);
+                    toast('Foto actualizada', '✓');
+                } else {
+                    showPerfilMsg('msg-info', d.message || 'No se pudo subir la foto', false);
+                }
+            })
+            .catch(function () { showPerfilMsg('msg-info', 'Error de conexión', false); });
+        });
+    }
 
     // ── Carga inicial y refresco automático ──────────────────────────────────
     setTimeout(cargarPedidos, 1500);

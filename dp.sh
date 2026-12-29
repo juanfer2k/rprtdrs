@@ -75,6 +75,7 @@ RSYNC_ARGS=(
     --exclude='error_log'
     --exclude='debug_log.txt'
     --exclude='*.tmp'
+    --exclude='dp.sh'
 )
 [ "$DRY_RUN" -eq 1 ] && RSYNC_ARGS+=(--dry-run --itemize-changes)
 
@@ -87,8 +88,7 @@ if [ "$DRY_RUN" -eq 1 ]; then
     exit 0
 fi
 
-# ── 5. Eliminar www/ del destino (no debe ser accesible como URL) ────────────
-rm -rf "$DEPLOY_DIR/www" && echo "🗑  www/ eliminado del destino."
+# ── 5. NO borrar www/ (el script y la carpeta pueden convivir) ───────────────
 
 # ── 6. Restaurar conex.php ───────────────────────────────────────────────────
 if [ -s "$CONEX_BAK" ]; then

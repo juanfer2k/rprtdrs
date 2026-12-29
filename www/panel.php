@@ -4,57 +4,8 @@
     <meta charset="UTF-8">
     <title>Monitor de Repartidores</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <link rel="stylesheet" href="style-retro.css" />
+    <link rel="stylesheet" href="style-retro.css?v=1101" />
     <style>
-        /* ── Tokens: flat, solid colours, no borders ─────────────────────────── */
-        :root {
-            --bg: #f0f4f8;
-            --surface: #ffffff;
-            --surface-dark: #e8ecf0;
-            --ink: #1d2939;
-            --muted: #5a6b7d;
-            --brand-primary: #0066cc;
-            --brand-secondary: #0055aa;
-            --brand-accent: #004477;
-            --green: #00aa55;
-            --red: #cc0000;
-            --amber: #ddaa00;
-            --blue: #0066ff;
-            --money-ingreso: #009944;
-            --money-costo: #995500;
-            --money-gasto: #cc3300;
-            --money-balance: #0066cc;
-            --chip-ingreso: #006622;
-            --chip-costo: #663300;
-            --chip-gasto: #aa1100;
-            --chip-info: #004477;
-            --radius-sm: 2px;
-            --radius-md: 4px;
-            --radius-lg: 8px;
-            --border-thin: 1px;
-            --border-medium: 2px;
-            --border-thick: 4px;
-            --shadow-small: 0 1px 2px rgba(0,0,0,0.1);
-            --shadow-medium: 0 2px 4px rgba(0,0,0,0.15);
-            --shadow-large: 0 4px 8px rgba(0,0,0,0.2);
-            color-scheme: light;
-        }
-        [data-theme="dark"] {
-            --bg: #0b0f14;
-            --surface: #121820;
-            --surface-2: #1a222d;
-            --surface-3: #232d3a;
-            --ink: #e6edf5;
-            --muted: #98a6b7;
-            --brand-primary: #2dd4bf;
-            --brand-secondary: #14b8a6;
-            --chip-ingreso: #4ade80;
-            --chip-costo: #fbbf24;
-            --chip-gasto: #f87171;
-            --chip-info: #60a5fa;
-            --shadow-small: 0 1px 2px rgba(0, 0, 0, .4);
-        }
-
         * { box-sizing: border-box; }
         html, body { height: 100%; margin: 0; }
         body {
@@ -178,7 +129,7 @@
             border-radius: var(--radius-sm);
             padding: 6px 10px; font-weight: 600; font-size: .78rem;
             display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-            cursor: background: transparent; color: var(--muted);
+            cursor: pointer; background: transparent; color: var(--muted);
             transition: all .12s; white-space: nowrap;
         }
         .btn:hover { background: var(--surface); color: var(--brand-primary); border-color: var(--border-thin); }
@@ -336,6 +287,8 @@
 <!-- Auth gate + theme before first paint. -->
 <script>
     (function () {
+        var t = localStorage.getItem('retro-theme') || 'light';
+        document.documentElement.setAttribute('data-retro-theme', t);
         if (!localStorage.getItem('admin_token') && !localStorage.getItem('api_token')) {
             window.location.replace('login.php');
         }
@@ -410,7 +363,7 @@
     <main id="main-col">
         <header class="top-bar">
             <button id="menu-btn" class="btn btn-icon" title="Menú">☰</button>
-            <a href="index.php" class="logo-link">
+            <a href="index.html" class="logo-link">
                 <img src="assets/imgs/logo.png" alt="Logo" class="logo-img">
                 <span class="logo-text">Monitor</span>
             </a>
@@ -423,11 +376,10 @@
                 <a href="historial.php" class="btn btn-sm hide-mobile">📜 Historial</a>
                 <a href="admin.php" class="btn btn-sm hide-mobile">⚙️ Gestión</a>
                 <!-- Analog 60-70s style theme switch -->
-                <div style="display:flex;align-items:center;gap:6px;margin-left:auto;background:var(--surface-dark);border:var(--border-thin) solid var(--muted);border-radius:var(--radius-sm);padding:4px 8px;">
-                    <input type="checkbox" id="analog-switch" style="display:none;" onclick="toggleAnalogTheme(this.checked)">
-                    <span class="switch-ball" style="width:18px;height:18px;border:var(--border-thin) solid var(--muted);border-radius:50%;background:var(--surface);transition:transform .2s;"></span>
-                </div>
-                <button id="theme-btn" class="btn btn-icon" title="Cambiar tema">🌙</button>
+                <label class="analog-switch" title="Cambiar tema día/noche" style="margin-left:auto;">
+                    <input type="checkbox" id="analog-switch">
+                    <span class="switch-ball"></span>
+                </label>
             </div>
         </header>
 
@@ -913,17 +865,6 @@
         $('refresh-btn').addEventListener('click', refreshAll);
         $('logout-btn').addEventListener('click', logout);
 
-        // ── Theme ──────────────────────────────────────────────────────────────
-        function applyTheme() {
-            var dark = localStorage.getItem('theme') === 'dark';
-            document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-            $('theme-btn').textContent = dark ? '☀️' : '🌙';
-        }
-        $('theme-btn').addEventListener('click', function () {
-            localStorage.setItem('theme', localStorage.getItem('theme') === 'dark' ? 'light' : 'dark');
-            applyTheme();
-        });
-
         // ── Sidebar ────────────────────────────────────────────────────────────
         var mq = window.matchMedia('(max-width: 991px)');
         var sidebarOpen = !mq.matches;
@@ -1079,35 +1020,26 @@
             attribution: '&copy; OpenStreetMap'
         }).addTo(map);
 
-    $('theme-btn').addEventListener('click', function () {
-        localStorage.setItem('theme', localStorage.getItem('theme') === 'dark' ? 'light' : 'dark');
-        applyTheme();
-    });
-
     // ── Analog 60-70s Theme Switch ─────────────────────────────────────────
     (function() {
         var html = document.documentElement;
-        var currentTheme = localStorage.getItem('retro-theme') || 'dark';
-        html.setAttribute('data-retro-theme', currentTheme);
+        var cb = document.getElementById('analog-switch');
 
-        var switchInput = document.getElementById('analog-switch');
-        var switchBall = document.querySelector('.analog-switch .switch-ball');
-        if (switchInput && switchBall) {
-            switchInput.checked = currentTheme === 'light';
-            switchBall.style.transform = currentTheme === 'light' ? 'translateX(36px)' : 'translateX(0)';
+        function applyRetroTheme(theme) {
+            html.setAttribute('data-retro-theme', theme);
+            localStorage.setItem('retro-theme', theme);
+            if (cb) cb.checked = (theme === 'dark');
         }
 
-        window.toggleAnalogTheme = function(checked) {
-            var newTheme = checked ? 'light' : 'dark';
-            currentTheme = newTheme;
-            html.setAttribute('data-retro-theme', newTheme);
-            localStorage.setItem('retro-theme', newTheme);
-            if (switchBall) switchBall.style.transform = newTheme === 'light' ? 'translateX(36px)' : 'translateX(0)';
-        };
+        applyRetroTheme(localStorage.getItem('retro-theme') || 'light');
+        if (cb) {
+            cb.addEventListener('change', function() {
+                applyRetroTheme(cb.checked ? 'dark' : 'light');
+            });
+        }
     })();
 
     // ── Boot ───────────────────────────────────────────────────────────────
-        applyTheme();
         render();
     })();
 </script>
