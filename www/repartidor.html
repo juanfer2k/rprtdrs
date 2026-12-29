@@ -11,7 +11,7 @@
         })();
     </script>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <link rel="stylesheet" href="style-retro.css?v=1102" />
+    <link rel="stylesheet" href="style-retro.css?v=1103" />
     <script>
         // Sound Manager - Retro 80s solid sounds
         window.Sounds = {
@@ -131,13 +131,14 @@
 <div class="sound-toggle" id="soundToggle" title="Sonidos activados">🔊</div>
 
 <header class="app-header">
-    <a href="index.html" class="logo-link" title="Inicio">
+    <a href="repartidor.html" class="logo-link" title="Inicio">
         <img src="assets/imgs/logo.png" alt="Logo" class="logo">
     </a>
     <h1>Panel del Repartidor</h1>
-    <label class="analog-switch" title="Cambiar tema día/noche">
+    <label class="theme-switch" title="Cambiar tema día/noche">
         <input type="checkbox" id="retro-switch">
-        <span class="switch-ball"></span>
+        <span class="theme-track"><span class="theme-knob"></span></span>
+        <span class="theme-text" id="retro-switch-label">DÍA</span>
     </label>
     <button id="btn-editar-perfil" onclick="abrirPerfil()">✏️ Perfil</button>
 </header>
@@ -753,10 +754,12 @@ document.addEventListener('DOMContentLoaded', function () {
     (function () {
         var html = document.documentElement;
         var cb = document.getElementById('retro-switch');
+        var label = document.getElementById('retro-switch-label');
         function applyTheme(theme) {
             html.setAttribute('data-retro-theme', theme);
             localStorage.setItem('retro-theme', theme);
             if (cb) cb.checked = (theme === 'dark');
+            if (label) label.textContent = (theme === 'dark') ? 'NOCHE' : 'DÍA';
         }
         applyTheme(localStorage.getItem('retro-theme') || 'light');
         if (cb) {

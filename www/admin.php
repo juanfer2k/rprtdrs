@@ -217,12 +217,14 @@
             .table tbody td { padding: 8px 9px; font-size: .78rem; }
         }
     </style>
+    <link rel="stylesheet" href="style-retro-pages.css?v=1103" />
+    <script src="retro-theme.js?v=1103" defer></script>
 </head>
 <body>
 
 <script>
     // Apply theme before render to avoid flash
-    if (localStorage.getItem('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+    (function(){ var t = localStorage.getItem('retro-theme') || (localStorage.getItem('theme') === 'dark' ? 'dark' : 'light'); document.documentElement.setAttribute('data-retro-theme', t); })();
 
     // Use api_token (always set on login) with fallback to admin_token for legacy sessions
     const _tok = localStorage.getItem('api_token') || localStorage.getItem('admin_token');
@@ -231,14 +233,20 @@
 
 <!-- ── Navbar ─────────────────────────────────────────────────────────────── -->
 <nav class="top-nav">
-    <img src="assets/imgs/logo.png" class="logo-img" alt="Logo">
-    <strong>Repartidores</strong>
+    <a href="panel.php" class="brand" title="Inicio">
+        <img src="assets/imgs/logo.png" class="logo-img" alt="Logo">
+        <strong>Repartidores</strong>
+    </a>
     <span class="nav-sub">/ Gestión</span>
     <div class="ms-auto d-flex align-items-center gap-2">
         <a href="panel.php" class="btn btn-outline-primary btn-sm">🗺 Monitor</a>
         <a href="contabilidad.php" class="btn btn-outline-primary btn-sm">💵 Contabilidad</a>
         <a href="historial.php" class="btn btn-outline-primary btn-sm">📜 Historial</a>
-        <button id="theme-btn" class="btn btn-outline-secondary btn-sm" onclick="toggleTheme()" title="Cambiar tema">🌙</button>
+<label class="theme-switch" title="Cambiar tema día/noche">
+            <input type="checkbox" id="retro-switch">
+            <span class="theme-track"><span class="theme-knob"></span></span>
+            <span class="theme-text" id="retro-switch-label">DÍA</span>
+        </label>
         <button class="btn btn-outline-danger btn-sm" onclick="logout()">Salir</button>
     </div>
 </nav>
@@ -430,17 +438,6 @@
         return { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token };
     }
 
-    // ── Theme ─────────────────────────────────────────────────────────────────
-    function applyTheme() {
-        const dark = localStorage.getItem('theme') === 'dark';
-        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-        document.getElementById('theme-btn').textContent = dark ? '☀️' : '🌙';
-    }
-    window.toggleTheme = function () {
-        localStorage.setItem('theme', localStorage.getItem('theme') === 'dark' ? 'light' : 'dark');
-        applyTheme();
-    };
-    applyTheme();
 
     // ── Toast ─────────────────────────────────────────────────────────────────
     function toast(msg, ok = true) {

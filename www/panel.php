@@ -5,7 +5,7 @@
     <title>Monitor de Repartidores</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <link rel="stylesheet" href="style-retro.css?v=1102" />
+    <link rel="stylesheet" href="style-retro.css?v=1103" />
     <style>
         * { box-sizing: border-box; }
         html, body { height: 100%; margin: 0; }
@@ -220,7 +220,7 @@
         .form-control, .form-select {
             width: 100%; padding: 6px 8px; border-radius: var(--radius-sm);
             border: var(--border-thin) solid var(--muted); background: var(--surface); color: var(--ink);
-            font-size: .82rem; color-scheme: dark;
+            font-size: .82rem; color-scheme: inherit;
         }
         .form-control:focus, .form-select:focus {
             outline: 0; border-color: var(--brand-primary);
@@ -304,10 +304,10 @@
         <div id="sidebar-inner">
 
             <div class="side-head">
-                <div class="brand">
+                <a class="brand" href="panel.php" title="Inicio" style="text-decoration:none;color:inherit;">
                     <img src="assets/imgs/logo.png" alt="Logo">
                     <strong>Logística</strong>
-                </div>
+                </a>
                 <button class="btn btn-icon btn-ghost" id="logout-btn" title="Cerrar sesión">⏻</button>
             </div>
 
@@ -365,7 +365,7 @@
     <main id="main-col">
         <header class="top-bar">
             <button id="menu-btn" class="btn btn-icon" title="Menú">☰</button>
-            <a href="index.html" class="logo-link">
+            <a href="panel.php" class="logo-link">
                 <img src="assets/imgs/logo.png" alt="Logo" class="logo-img">
                 <span class="logo-text">Monitor</span>
             </a>
@@ -378,9 +378,10 @@
                 <a href="historial.php" class="btn btn-sm hide-mobile">📜 Historial</a>
                 <a href="admin.php" class="btn btn-sm hide-mobile">⚙️ Gestión</a>
                 <!-- Analog 60-70s style theme switch -->
-                <label class="analog-switch" title="Cambiar tema día/noche" style="margin-left:auto;">
-                    <input type="checkbox" id="analog-switch">
-                    <span class="switch-ball"></span>
+                <label class="theme-switch" title="Cambiar tema día/noche" style="margin-left:auto;">
+                    <input type="checkbox" id="retro-switch">
+                    <span class="theme-track"><span class="theme-knob"></span></span>
+                    <span class="theme-text" id="retro-switch-label">DÍA</span>
                 </label>
             </div>
         </header>
@@ -1025,12 +1026,14 @@
     // ── Analog 60-70s Theme Switch ─────────────────────────────────────────
     (function() {
         var html = document.documentElement;
-        var cb = document.getElementById('analog-switch');
+        var cb = document.getElementById('retro-switch');
+        var label = document.getElementById('retro-switch-label');
 
         function applyRetroTheme(theme) {
             html.setAttribute('data-retro-theme', theme);
             localStorage.setItem('retro-theme', theme);
             if (cb) cb.checked = (theme === 'dark');
+            if (label) label.textContent = (theme === 'dark') ? 'NOCHE' : 'DÍA';
         }
 
         applyRetroTheme(localStorage.getItem('retro-theme') || 'light');

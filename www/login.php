@@ -17,8 +17,26 @@ header('Expires: 0');
             document.documentElement.setAttribute('data-retro-theme', t);
         })();
     </script>
-    <link rel="stylesheet" href="style-retro.css?v=1102" />
+    <link rel="stylesheet" href="style-retro.css?v=1103" />
     <style>
+
+        :root {
+            --bg: #f0f4f8; --surface: #ffffff; --surface-dark: #e8ecf0;
+            --surface-2: #f7f9fb; --surface-3: #dde3ea;
+            --ink: #1d2939; --muted: #5a6b7d;
+            --brand-primary: #0066cc; --brand-secondary: #0055aa;
+            --green: #00aa55; --red: #cc0000; --amber: #ddaa00; --blue: #0066ff;
+            --border-thin: 1px; --border-medium: 2px; --border-thick: 4px;
+            --radius-sm: 2px; --radius-md: 4px; --radius-lg: 8px;
+        }
+        [data-retro-theme="dark"] {
+            --bg: #0b0f14; --surface: #121820; --surface-dark: #0f141b;
+            --surface-2: #1a222d; --surface-3: #232d3a;
+            --ink: #e6edf5; --muted: #98a6b7;
+            --brand-primary: #2dd4bf; --brand-secondary: #14b8a6;
+            --green: #4ade80; --red: #f87171; --amber: #fbbf24; --blue: #60a5fa;
+        }
+        * { box-sizing: border-box; }
         html, body { height: 100%; }
         body {
             margin: 0; overflow: auto; background: var(--bg); color: var(--ink);
@@ -107,14 +125,15 @@ header('Expires: 0');
 
 <body>
     <header class="login-topbar">
-        <a href="index.html" class="brand" title="Inicio">
+        <a href="login.php" class="brand" title="Inicio">
             <img src="assets/imgs/logo.png" alt="Logo" id="login-logo">
             <span>Repartidores</span>
         </a>
         <div class="spacer"></div>
-        <label class="analog-switch" title="Cambiar tema día/noche">
+        <label class="theme-switch" title="Cambiar tema día/noche">
             <input type="checkbox" id="retro-switch">
-            <span class="switch-ball"></span>
+            <span class="theme-track"><span class="theme-knob"></span></span>
+            <span class="theme-text" id="retro-switch-label">DÍA</span>
         </label>
     </header>
 
@@ -152,10 +171,12 @@ header('Expires: 0');
             var html = document.documentElement;
             var cb = document.getElementById('retro-switch');
 
+            var label = document.getElementById('retro-switch-label');
             function applyTheme(theme) {
                 html.setAttribute('data-retro-theme', theme);
                 localStorage.setItem('retro-theme', theme);
                 if (cb) cb.checked = (theme === 'dark');
+                if (label) label.textContent = (theme === 'dark') ? 'NOCHE' : 'DÍA';
             }
 
             var current = localStorage.getItem('retro-theme') || 'light';

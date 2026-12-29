@@ -38,30 +38,46 @@ $size = $exists ? filesize($file_path) : 0;
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gestión de APK</title>
-    <link rel="stylesheet" href="style.css">
-    <style>
-        body { text-align: center; padding-top: 50px; }
-        .message { margin-bottom: 20px; font-size: 1.2em; }
-        a { color: #00796b; }
-        button { padding: 8px 16px; border: 0; border-radius: 8px; background: #b91c1c; color: #fff; cursor: pointer; }
-    </style>
+    <script>
+        (function () {
+            var t = localStorage.getItem('retro-theme') || (localStorage.getItem('theme') === 'dark' ? 'dark' : 'light');
+            document.documentElement.setAttribute('data-retro-theme', t);
+        })();
+    </script>
+    <link rel="stylesheet" href="style-retro-pages.css?v=1103" />
 </head>
 <body>
-    <div class="message">
-        <?php if ($exists): ?>
-            APK disponible (<?= number_format($size / 1048576, 2) ?> MB).
-            <a href="repartidores.apk">Descargar</a>
-        <?php else: ?>
-            No hay APK en el servidor.
-        <?php endif; ?>
-    </div>
+    <header class="top-nav">
+        <a href="admin.php" class="brand" title="Inicio">
+            <img src="assets/imgs/logo.png" alt="Logo">
+            <strong>Repartidores</strong>
+        </a>
+        <span class="nav-sub">/ APK</span>
+        <div class="nav-actions" style="margin-left:auto;display:flex;gap:6px;align-items:center;">
+            <a href="admin.php" class="btn btn-sm">⚙️ Gestión</a>
+            <label class="theme-switch" title="Cambiar tema día/noche">
+                <input type="checkbox" id="retro-switch">
+                <span class="theme-track"><span class="theme-knob"></span></span>
+                <span class="theme-text" id="retro-switch-label">DÍA</span>
+            </label>
+        </div>
+    </header>
 
-    <?php if ($exists): ?>
-        <button id="btn-delete">Eliminar APK</button>
-    <?php endif; ?>
+    <main class="apk-wrap">
+        <div class="apk-card">
+            <h1>📱 APK de Repartidores</h1>
+            <?php if ($exists): ?>
+                <p>APK disponible (<?= number_format($size / 1048576, 2) ?> MB).</p>
+                <p><a href="repartidores.apk" class="btn btn-primary">⬇ Descargar APK</a></p>
+                <p><button id="btn-delete" class="btn btn-danger">Eliminar APK</button></p>
+            <?php else: ?>
+                <p>No hay APK en el servidor.</p>
+            <?php endif; ?>
+            <p><a href="panel.php">Volver al monitor</a> · <a href="admin.php">Gestión</a></p>
+        </div>
+    </main>
 
-    <p><a href="admin.php">Volver al Panel de Administración</a></p>
-
+    <script src="retro-theme.js?v=1103"></script>
     <script>
         const btn = document.getElementById('btn-delete');
         if (btn) {

@@ -1,0 +1,284 @@
+/* ── Retro 80s Solid theme for admin / contabilidad / historial / manage_apk ──
+   Loaded AFTER each page's own <style> and Bootstrap to enforce the site look.
+   Solid borders only (1px / 2px / 4px), no gradients, no neon, no big rounding. */
+
+:root {
+    --bg: #f0f4f8;
+    --surface: #ffffff;
+    --surface-2: #f7f9fb;
+    --surface-3: #dde3ea;
+    --surface-dark: #e8ecf0;
+    --ink: #1d2939;
+    --muted: #5a6b7d;
+    --brand: #0066cc;
+    --brand-solid: #0066cc;
+    --brand-primary: #0066cc;
+    --brand-secondary: #0055aa;
+    --brand-accent: #004477;
+    --blue: #0066ff;
+    --green: #00aa55;
+    --amber: #ddaa00;
+    --red: #cc0000;
+    --money-ingreso: #009944;
+    --money-costo: #995500;
+    --money-gasto: #cc3300;
+    --money-balance: #0066cc;
+    --chip-ingreso: #006622;
+    --chip-costo: #663300;
+    --chip-gasto: #aa1100;
+    --chip-info: #004477;
+    --border-thin: 1px;
+    --border-medium: 2px;
+    --border-thick: 4px;
+    --radius: 2px;
+    --radius-sm: 2px;
+    --radius-md: 4px;
+    --radius-lg: 8px;
+    --shadow: none;
+    --shadow-small: none;
+    --shadow-medium: none;
+    --shadow-large: none;
+    --card-bg: #ffffff;
+    --text: #1d2939;
+    --border: #5a6b7d;
+    color-scheme: light;
+}
+
+[data-retro-theme="dark"] {
+    --bg: #0b0f14;
+    --surface: #121820;
+    --surface-2: #1a222d;
+    --surface-3: #232d3a;
+    --surface-dark: #0f141b;
+    --ink: #e6edf5;
+    --muted: #98a6b7;
+    --brand: #2dd4bf;
+    --brand-solid: #14b8a6;
+    --brand-primary: #2dd4bf;
+    --brand-secondary: #14b8a6;
+    --brand-accent: #0d9488;
+    --blue: #60a5fa;
+    --green: #4ade80;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --money-ingreso: #009944;
+    --money-costo: #995500;
+    --money-gasto: #cc3300;
+    --money-balance: #0066cc;
+    --chip-ingreso: #4ade80;
+    --chip-costo: #fbbf24;
+    --chip-gasto: #f87171;
+    --chip-info: #60a5fa;
+    --card-bg: #121820;
+    --text: #e6edf5;
+    --border: #98a6b7;
+    color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body {
+    background: var(--bg) !important;
+    color: var(--ink) !important;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+}
+body { min-height: 100dvh; }
+
+/* ── Top bar ─────────────────────────────────────────────────────────────── */
+.top-nav {
+    background: var(--surface-dark) !important;
+    color: var(--ink) !important;
+    border: 0 !important;
+    border-bottom: var(--border-thick) solid var(--brand-primary) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+    padding: 8px 12px !important;
+    position: sticky; top: 0; z-index: 60;
+}
+.top-nav .brand, .top-nav .brand:link, .top-nav .brand:visited {
+    display: inline-flex; align-items: center; gap: 8px;
+    text-decoration: none; color: var(--ink) !important;
+}
+.top-nav img, .logo-img, .brand img {
+    height: 32px !important; width: 32px !important; object-fit: contain;
+    background: var(--surface); border: var(--border-thin) solid var(--muted);
+    padding: 2px; border-radius: 0 !important;
+}
+.nav-sub { color: var(--muted) !important; }
+
+/* ── Buttons ─────────────────────────────────────────────────────────────── */
+.btn, .btn:link, .btn:visited {
+    background: var(--surface) !important;
+    color: var(--ink) !important;
+    border: var(--border-thin) solid var(--muted) !important;
+    border-radius: var(--radius-sm) !important;
+    box-shadow: none !important;
+    font-weight: 600 !important;
+    filter: none !important;
+    transition: border-color .12s, color .12s, background .12s !important;
+}
+.btn:hover, .btn:focus {
+    background: var(--surface-dark) !important;
+    color: var(--brand-primary) !important;
+    border-color: var(--brand-primary) !important;
+    filter: none !important;
+}
+.btn-primary, .btn-success {
+    background: var(--brand-primary) !important;
+    color: #fff !important;
+    border-color: var(--brand-primary) !important;
+}
+.btn-primary:hover, .btn-success:hover { background: var(--brand-secondary) !important; color: #fff !important; }
+.btn-danger, .btn-outline-danger {
+    background: transparent !important; color: var(--red) !important; border-color: var(--red) !important;
+}
+.btn-danger:hover, .btn-outline-danger:hover { background: var(--red) !important; color: #fff !important; }
+.btn-outline-primary:hover { background: var(--brand-primary) !important; color: #fff !important; }
+.btn-outline-secondary { color: var(--muted) !important; }
+.btn-outline-warning { color: var(--amber) !important; border-color: var(--amber) !important; }
+.btn:active { transform: none !important; }
+.btn:focus-visible { outline: 2px solid var(--brand-primary) !important; outline-offset: 2px !important; }
+
+/* ── Cards / panels / tables ─────────────────────────────────────────────── */
+.card, .modal-content, .toolbar, .card-body, .card-header {
+    background: var(--surface) !important;
+    color: var(--ink) !important;
+    box-shadow: none !important;
+}
+.card, .toolbar {
+    border: var(--border-thin) solid var(--muted) !important;
+    border-radius: var(--radius-sm) !important;
+    overflow: hidden;
+}
+.card-header, .card-head, .modal-header, .modal-footer {
+    border-color: var(--surface-dark) !important;
+    background: var(--surface-dark) !important;
+    color: var(--ink) !important;
+}
+.modal-content {
+    border: var(--border-medium) solid var(--muted) !important;
+    border-radius: 0 !important;
+}
+.table, .data-table { color: var(--ink) !important; }
+.table th, .table td, .data-table th, .data-table td {
+    border-color: var(--surface-dark) !important;
+    color: var(--ink) !important;
+}
+.table thead.table-light th, .data-table th, .table-light th {
+    background: var(--surface-dark) !important;
+    color: var(--muted) !important;
+    border-bottom: var(--border-medium) solid var(--muted) !important;
+}
+.table-hover tbody tr:hover, .data-table tbody tr:hover { background: var(--surface-dark) !important; }
+.table-responsive { border-radius: 0 !important; }
+
+/* ── Money summary blocks ────────────────────────────────────────────────── */
+.money { border-radius: 0 !important; box-shadow: none !important; border: var(--border-thin) solid var(--surface-dark) !important; }
+.money.ingreso { background: var(--money-ingreso) !important; color: #fff !important; }
+.money.costo   { background: var(--money-costo) !important; color: #fff !important; }
+.money.gasto   { background: var(--money-gasto) !important; color: #fff !important; }
+.money.balance { background: var(--money-balance) !important; color: #fff !important; }
+
+/* ── Tabs ────────────────────────────────────────────────────────────────── */
+.tabs {
+    background: var(--surface-dark) !important;
+    border: var(--border-thin) solid var(--muted) !important;
+    border-radius: var(--radius-sm) !important;
+}
+.tab { border-radius: 0 !important; color: var(--muted) !important; box-shadow: none !important; }
+.tab.active { background: var(--brand-primary) !important; color: #fff !important; box-shadow: none !important; }
+
+/* ── Inputs / selects ───────────────────────────────────────────────────── */
+.field, .form-control, .form-select {
+    background: var(--surface) !important;
+    color: var(--ink) !important;
+    border: var(--border-thin) solid var(--muted) !important;
+    border-radius: var(--radius-sm) !important;
+    box-shadow: none !important;
+    -webkit-text-fill-color: var(--ink) !important;
+}
+.field:focus, .form-control:focus, .form-select:focus {
+    border-color: var(--brand-primary) !important;
+    box-shadow: 0 0 0 1px var(--brand-primary) !important;
+    background: var(--surface) !important;
+    color: var(--ink) !important;
+}
+option { background: var(--surface); color: var(--ink); }
+.form-check-input { border: var(--border-thin) solid var(--muted) !important; border-radius: 0 !important; background: var(--surface) !important; }
+.form-check-input:checked { background: var(--brand-primary) !important; border-color: var(--brand-primary) !important; }
+.form-label { color: var(--muted) !important; }
+
+/* ── Chips / badges / alerts / toasts ────────────────────────────────────── */
+.chip, .badge, .status-badge, .counter, .pill {
+    border-radius: var(--radius-sm) !important;
+    box-shadow: none !important;
+}
+.chip, .badge, .status-badge { border: var(--border-thin) solid currentColor !important; }
+.chip.ingreso { background: rgba(0,153,68,.12) !important; color: var(--chip-ingreso) !important; }
+.chip.costo, .chip.pendiente { background: rgba(153,85,0,.12) !important; color: var(--chip-costo) !important; }
+.chip.gasto, .chip.cancelado { background: rgba(204,0,0,.12) !important; color: var(--chip-gasto) !important; }
+.chip.en-camino { background: rgba(0,102,255,.12) !important; color: var(--chip-info) !important; }
+.chip.entregado { background: rgba(0,170,85,.12) !important; color: var(--chip-ingreso) !important; }
+.alert {
+    border: var(--border-thin) solid var(--muted) !important;
+    border-radius: var(--radius-sm) !important;
+    background: var(--surface) !important; color: var(--ink) !important;
+    box-shadow: none !important;
+}
+.alert-danger { border-color: var(--red) !important; background: rgba(204,0,0,.08) !important; color: var(--red) !important; }
+.alert-success { border-color: var(--green) !important; background: rgba(0,170,88,.1) !important; color: var(--green) !important; }
+.toast-flat {
+    background: var(--ink) !important; color: var(--surface) !important;
+    border: var(--border-thin) solid var(--muted) !important;
+    border-radius: var(--radius-sm) !important; box-shadow: none !important;
+}
+.toast-flat.bad { background: var(--money-gasto) !important; color: #fff !important; }
+a { color: var(--brand-primary); }
+.text-primary { color: var(--brand-primary) !important; }
+.text-success { color: var(--green) !important; }
+.text-danger { color: var(--red) !important; }
+.text-muted, .muted { color: var(--muted) !important; }
+.spinner-border { color: var(--brand-primary) !important; }
+.amount.ingreso { color: var(--chip-ingreso) !important; }
+.amount.costo { color: var(--chip-costo) !important; }
+.amount.gasto { color: var(--chip-gasto) !important; }
+.negative { color: var(--chip-gasto) !important; }
+.positive { color: var(--chip-ingreso) !important; }
+.btn-close { filter: none; }
+[data-retro-theme="dark"] .btn-close { filter: invert(1) grayscale(1); }
+
+/* ── Theme switch (same as global) ──────────────────────────────────────── */
+.theme-switch {
+    display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+    user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.theme-switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+.theme-switch .theme-track {
+    position: relative; width: 46px; height: 24px; flex-shrink: 0;
+    display: inline-flex; align-items: center; padding: 2px;
+    background: var(--surface-dark); border: var(--border-medium) solid var(--muted);
+    border-radius: 12px; transition: background .18s, border-color .18s;
+}
+.theme-switch .theme-knob {
+    width: 16px; height: 16px; border-radius: 50%;
+    background: var(--muted); border: var(--border-thin) solid var(--muted);
+    transition: transform .18s ease, background .18s, border-color .18s;
+}
+.theme-switch input:checked + .theme-track { background: var(--brand-primary); border-color: var(--brand-primary); }
+.theme-switch input:checked + .theme-track .theme-knob {
+    transform: translateX(22px); background: #fff; border-color: #fff;
+}
+.theme-switch .theme-text {
+    font-size: .64rem; font-weight: 800; letter-spacing: .09em;
+    color: var(--muted); min-width: 36px; text-transform: uppercase;
+}
+
+/* ── APK page ───────────────────────────────────────────────────────────── */
+.apk-wrap { max-width: 560px; margin: 40px auto; padding: 0 14px; }
+.apk-card {
+    background: var(--surface); border: var(--border-medium) solid var(--muted);
+    padding: 22px; text-align: center;
+}
+.apk-card h1 { font-size: 1.2rem; margin: 0 0 12px; }
+.apk-card p { margin: 10px 0; color: var(--muted); }
+.apk-card a { color: var(--brand-primary); font-weight: 600; }

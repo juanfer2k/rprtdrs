@@ -295,6 +295,8 @@
             .field.search { flex-basis: 100%; }
         }
     </style>
+    <link rel="stylesheet" href="style-retro-pages.css?v=1103" />
+    <script src="retro-theme.js?v=1103" defer></script>
 </head>
 <body>
 
@@ -303,15 +305,15 @@
         var tok = localStorage.getItem('api_token') || localStorage.getItem('admin_token');
         if (!tok) { window.location.replace('login.php'); return; }
         if (localStorage.getItem('rol') === 'repartidor') { window.location.replace('repartidor.html'); return; }
-        if (localStorage.getItem('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+        (function(){ var t = localStorage.getItem('retro-theme') || (localStorage.getItem('theme') === 'dark' ? 'dark' : 'light'); document.documentElement.setAttribute('data-retro-theme', t); })();
     })();
 </script>
 
 <header class="top-nav">
-    <div class="brand">
+    <a href="panel.php" class="brand" title="Inicio">
         <img src="assets/imgs/logo.png" alt="Logo">
         <strong>Contabilidad</strong>
-    </div>
+    </a>
     <nav class="nav-links">
         <a href="panel.php" class="btn btn-sm">🗺 Monitor</a>
         <a href="historial.php" class="btn btn-sm">📜 Historial</a>
@@ -319,7 +321,11 @@
     </nav>
     <div class="nav-actions">
         <button id="refresh-btn" class="btn btn-icon" title="Refrescar">↻</button>
-        <button id="theme-btn" class="btn btn-icon" title="Cambiar tema">🌙</button>
+<label class="theme-switch" title="Cambiar tema día/noche">
+            <input type="checkbox" id="retro-switch">
+            <span class="theme-track"><span class="theme-knob"></span></span>
+            <span class="theme-text" id="retro-switch-label">DÍA</span>
+        </label>
         <button id="logout-btn" class="btn btn-icon btn-danger" title="Cerrar sesión">⏻</button>
     </div>
 </header>
@@ -789,19 +795,9 @@
     });
 
     // ── Tema / sesión ─────────────────────────────────────────────────────
-    function applyTheme() {
-        var dark = localStorage.getItem('theme') === 'dark';
-        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-        $('theme-btn').textContent = dark ? '☀️' : '🌙';
-    }
-    $('theme-btn').addEventListener('click', function () {
-        localStorage.setItem('theme', localStorage.getItem('theme') === 'dark' ? 'light' : 'dark');
-        applyTheme();
-    });
     $('logout-btn').addEventListener('click', logout);
 
     // ── Boot ─────────────────────────────────────────────────────────────
-    applyTheme();
     if (!isAdmin) {
         // Legacy session without role: let the API decide, but hide admin-only actions.
         $('new-btn').style.display = 'none';
