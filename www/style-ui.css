@@ -1,0 +1,345 @@
+/* ── UI Refinement: "retro limpio" ─────────────────────────────────────────
+   Se carga al final de todas las páginas para unificar el look.
+   Idea: menos bordes, más jerarquía por superficie + espaciado.
+   Los bordes duros se reservan para: barra superior, foco y estado activo. */
+
+:root {
+    --bg: #f3f1eb;
+    --surface: #fffdf8;
+    --surface-dark: #e9e5db;
+    --surface-2: #f7f4ec;
+    --surface-3: #e0dace;
+    --ink: #20242b;
+    --muted: #6b7280;
+    --line: #d9d4c7;
+    --line-strong: #b9b2a2;
+    --brand-primary: #1457d6;
+    --brand-secondary: #0d3fa8;
+    --brand: #1457d6;
+    --brand-solid: #1457d6;
+    --brand-accent: #0a2f7a;
+    --green: #0f8a4b;
+    --red: #c02626;
+    --amber: #b77900;
+    --blue: #1457d6;
+    --money-ingreso: #0f7a45;
+    --money-costo: #8a5a00;
+    --money-gasto: #b3261e;
+    --money-balance: #1553b8;
+    --chip-ingreso: #0f6b3d;
+    --chip-costo: #7a5200;
+    --chip-gasto: #9f2020;
+    --chip-info: #1457d6;
+    --radius: 4px;
+    --radius-sm: 3px;
+    --radius-md: 5px;
+    --radius-lg: 6px;
+    --border-thin: 1px;
+    --border-medium: 2px;
+    --border-thick: 4px;
+    --shadow: none;
+    --shadow-small: none;
+    --shadow-medium: 0 4px 14px rgba(20, 24, 32, .08);
+    --shadow-large: 0 10px 28px rgba(20, 24, 32, .12);
+    --card-bg: #fffdf8;
+    --text: #20242b;
+    --border: #d9d4c7;
+    color-scheme: light;
+}
+
+[data-retro-theme="dark"] {
+    --bg: #0d1117;
+    --surface: #161c24;
+    --surface-dark: #11161d;
+    --surface-2: #1c242e;
+    --surface-3: #27313d;
+    --ink: #e9eef4;
+    --muted: #98a6b5;
+    --line: #2b3542;
+    --line-strong: #3c4959;
+    --brand-primary: #48d6c5;
+    --brand-secondary: #2bb5a4;
+    --brand: #48d6c5;
+    --brand-solid: #2bb5a4;
+    --brand-accent: #0f766e;
+    --green: #4ade80;
+    --red: #f87171;
+    --amber: #fbbf24;
+    --blue: #7cb2ff;
+    --chip-ingreso: #6ee7a0;
+    --chip-costo: #fbbf24;
+    --chip-gasto: #f87171;
+    --chip-info: #7cb2ff;
+    --shadow-small: none;
+    --shadow-medium: 0 6px 18px rgba(0, 0, 0, .45);
+    --shadow-large: 0 12px 32px rgba(0, 0, 0, .55);
+    --card-bg: #161c24;
+    --text: #e9eef4;
+    --border: #2b3542;
+    color-scheme: dark;
+}
+
+/* ── Base ─────────────────────────────────────────────────────────────── */
+html, body {
+    background: var(--bg) !important;
+    color: var(--ink) !important;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+    -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--brand-primary); color: #fff; }
+
+/* ── Headers / nav ────────────────────────────────────────────────────── */
+.app-header, .admin-nav, .top-bar, .top-nav, .login-topbar {
+    background: var(--surface-dark) !important;
+    color: var(--ink) !important;
+    border: 0 !important;
+    border-bottom: 2px solid var(--brand-primary) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+}
+.top-nav { padding: 8px 14px !important; }
+.login-topbar { padding: 10px 16px !important; }
+
+/* ── Surfaces ─────────────────────────────────────────────────────────── */
+.card, .rider-card, .order-card, .pedido-card, .toolbar, .apk-card, .login-box,
+.modal-content, #perfil-card, #status-panel {
+    background: var(--surface) !important;
+    color: var(--ink) !important;
+    border: 1px solid var(--line) !important;
+    border-radius: var(--radius) !important;
+    box-shadow: none !important;
+}
+.card, .toolbar, .apk-card, .login-box { overflow: hidden; }
+.login-box { border-top: 4px solid var(--brand-primary) !important; padding: 22px 20px !important; }
+
+.card-header, .card-head, .modal-header, .modal-footer {
+    background: var(--surface-2) !important;
+    color: var(--ink) !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--line) !important;
+}
+.modal-footer { border-top: 1px solid var(--line) !important; border-bottom: 0 !important; }
+.modal-content { border-radius: var(--radius-md) !important; box-shadow: var(--shadow-medium) !important; }
+
+/* ── Buttons ──────────────────────────────────────────────────────────── */
+.btn, .btn:link, .btn:visited {
+    background: var(--surface-2) !important;
+    color: var(--ink) !important;
+    border: 1px solid transparent !important;
+    border-radius: var(--radius-sm) !important;
+    box-shadow: none !important;
+    font-weight: 600 !important;
+    filter: none !important;
+}
+.btn:hover, .btn:focus {
+    background: var(--surface-3) !important;
+    color: var(--ink) !important;
+    border-color: var(--line-strong) !important;
+    filter: none !important;
+}
+.btn-primary, .btn-success {
+    background: var(--brand-primary) !important;
+    color: #fff !important;
+    border-color: var(--brand-primary) !important;
+}
+.btn-primary:hover, .btn-success:hover {
+    background: var(--brand-secondary) !important;
+    color: #fff !important;
+    border-color: var(--brand-secondary) !important;
+}
+.btn-danger, .btn-outline-danger {
+    background: transparent !important;
+    color: var(--red) !important;
+    border-color: transparent !important;
+}
+.btn-danger:hover, .btn-outline-danger:hover {
+    background: rgba(192, 38, 38, .12) !important;
+    color: var(--red) !important;
+    border-color: transparent !important;
+}
+.btn-outline-primary, .btn-outline-secondary, .btn-secondary {
+    background: transparent !important;
+    color: var(--muted) !important;
+    border-color: transparent !important;
+}
+.btn-outline-primary:hover, .btn-outline-secondary:hover, .btn-secondary:hover {
+    background: var(--surface-3) !important;
+    color: var(--ink) !important;
+    border-color: transparent !important;
+}
+.btn-outline-warning { color: var(--amber) !important; border-color: transparent !important; background: transparent !important; }
+.btn-outline-warning:hover { background: rgba(183, 121, 0, .14) !important; border-color: transparent !important; }
+.btn:active { transform: none !important; }
+.btn:focus-visible { outline: 2px solid var(--brand-primary) !important; outline-offset: 2px !important; }
+.btn-icon { background: transparent !important; }
+.btn-icon:hover { background: var(--surface-3) !important; }
+
+/* Make plain header buttons clean too */
+.rider-view .app-header button,
+#controls-wrapper button {
+    border: 1px solid transparent !important;
+    background: var(--surface-2) !important;
+    color: var(--ink) !important;
+    border-radius: var(--radius-sm) !important;
+}
+.rider-view .app-header button:hover,
+#controls-wrapper button:hover { background: var(--surface-3) !important; border-color: transparent !important; }
+#controls-wrapper button.active {
+    background: var(--brand-primary) !important;
+    color: #fff !important;
+    border-color: var(--brand-primary) !important;
+}
+#status-available.active { background: var(--green) !important; border-color: var(--green) !important; }
+#status-unavailable.active { background: var(--red) !important; border-color: var(--red) !important; }
+#status-pickup.active { background: var(--amber) !important; color: #111 !important; border-color: var(--amber) !important; }
+#status-delivered.active { background: var(--blue) !important; border-color: var(--blue) !important; }
+#status-order-delivered.active { background: var(--green) !important; border-color: var(--green) !important; }
+
+/* ── Inputs / selects ─────────────────────────────────────────────────── */
+.field, .form-control, .form-select, .search,
+#perfil-card input[type=text], #perfil-card input[type=email],
+#perfil-card input[type=tel], #perfil-card input[type=password],
+.gasto-form select, .gasto-form input,
+.field input, .field input:focus {
+    background: var(--surface) !important;
+    color: var(--ink) !important;
+    border: 1px solid var(--line) !important;
+    border-radius: var(--radius-sm) !important;
+    box-shadow: none !important;
+}
+.field:focus, .form-control:focus, .form-select:focus,
+#perfil-card input:focus, .gasto-form select:focus, .gasto-form input:focus {
+    border-color: var(--brand-primary) !important;
+    box-shadow: 0 0 0 2px rgba(20, 87, 214, .18) !important;
+    background: var(--surface) !important;
+    color: var(--ink) !important;
+}
+.form-control::placeholder, .field::placeholder { color: var(--muted) !important; opacity: 1; }
+
+/* ── Tables ───────────────────────────────────────────────────────────── */
+.table th, .table td, .data-table th, .data-table td {
+    border: 0 !important;
+    border-bottom: 1px solid var(--line) !important;
+    color: var(--ink) !important;
+    background: transparent !important;
+}
+.table thead.table-light th, .data-table th, .table-light th {
+    background: var(--surface-2) !important;
+    color: var(--muted) !important;
+    border-bottom: 1px solid var(--line-strong) !important;
+}
+.table-hover tbody tr:hover, .data-table tbody tr:hover { background: var(--surface-2) !important; }
+
+/* ── Tabs ─────────────────────────────────────────────────────────────── */
+.tabs {
+    background: var(--surface-2) !important;
+    border: 0 !important;
+    border-radius: var(--radius-sm) !important;
+    padding: 3px !important;
+    gap: 2px !important;
+}
+.tab {
+    border: 0 !important;
+    border-radius: var(--radius-sm) !important;
+    color: var(--muted) !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+.tab:hover { color: var(--ink) !important; }
+.tab.active { background: var(--brand-primary) !important; color: #fff !important; }
+
+/* ── Money blocks ─────────────────────────────────────────────────────── */
+.money, .caja-box {
+    border: 0 !important;
+    border-radius: var(--radius-sm) !important;
+    box-shadow: none !important;
+}
+.money.ingreso, .caja-box.ingreso { background: var(--money-ingreso) !important; color: #fff !important; }
+.money.costo, .caja-box.costo { background: var(--money-costo) !important; color: #fff !important; }
+.money.gasto, .caja-box.gasto { background: var(--money-gasto) !important; color: #fff !important; }
+.money.balance, .caja-box.balance { background: var(--money-balance) !important; color: #fff !important; }
+
+/* ── Chips / badges / counters ────────────────────────────────────────── */
+.chip, .badge, .status-badge, .counter, .pill {
+    border: 0 !important;
+    border-radius: var(--radius-sm) !important;
+    box-shadow: none !important;
+    background: var(--surface-2) !important;
+    color: var(--muted) !important;
+}
+.chip.ingreso, .badge.bg-success { background: rgba(15, 138, 75, .14) !important; color: var(--chip-ingreso) !important; }
+.chip.costo, .chip.pendiente { background: rgba(183, 121, 0, .15) !important; color: var(--chip-costo) !important; }
+.chip.gasto, .chip.cancelado { background: rgba(192, 38, 38, .13) !important; color: var(--chip-gasto) !important; }
+.chip.en-camino { background: rgba(20, 87, 214, .12) !important; color: var(--chip-info) !important; }
+.chip.entregado { background: rgba(15, 138, 75, .14) !important; color: var(--chip-ingreso) !important; }
+
+/* ── Alerts / toasts ──────────────────────────────────────────────────── */
+.alert {
+    border: 0 !important;
+    border-left: 3px solid var(--muted) !important;
+    border-radius: var(--radius-sm) !important;
+    background: var(--surface-2) !important;
+    color: var(--ink) !important;
+    box-shadow: none !important;
+}
+.alert-danger { border-left-color: var(--red) !important; background: rgba(192, 38, 38, .08) !important; color: var(--red) !important; }
+.alert-success { border-left-color: var(--green) !important; background: rgba(15, 138, 75, .1) !important; color: var(--chip-ingreso) !important; }
+.toast, .toast-flat {
+    background: var(--ink) !important;
+    color: var(--surface) !important;
+    border: 0 !important;
+    border-radius: var(--radius-sm) !important;
+    box-shadow: var(--shadow-medium) !important;
+}
+
+/* ── Lists / rider app cleanup ────────────────────────────────────────── */
+.flota-item, .mov-row {
+    border: 0 !important;
+    border-radius: var(--radius-sm) !important;
+    background: var(--surface-2) !important;
+}
+.flota-item:hover { background: var(--surface-3) !important; }
+#profile-display {
+    background: var(--surface-2) !important;
+    border: 0 !important;
+    border-radius: var(--radius-sm) !important;
+}
+#profile-pic { border: 2px solid var(--brand-primary) !important; border-radius: var(--radius-sm) !important; }
+#perfil-foto-preview { border: 2px solid var(--brand-primary) !important; border-radius: var(--radius-sm) !important; }
+#perfil-overlay { background: rgba(20, 24, 32, .55) !important; }
+#status-panel { border: 0 !important; border-top: 3px solid var(--brand-primary) !important; border-radius: var(--radius-md) var(--radius-md) 0 0 !important; box-shadow: var(--shadow-large) !important; }
+#panel-toggle { background: var(--brand-primary) !important; border-radius: var(--radius-md) var(--radius-md) 0 0 !important; }
+#get-location { background: var(--brand-primary) !important; color: #fff !important; }
+#get-location:hover { background: var(--brand-secondary) !important; }
+.gasto-form button { border: 0 !important; border-radius: var(--radius-sm) !important; }
+.perfil-section-title { border-top: 1px solid var(--line) !important; }
+.pedido-card.entregado { border-color: var(--line) !important; }
+
+/* ── Theme switch polish ──────────────────────────────────────────────── */
+.theme-switch .theme-track {
+    background: var(--surface) !important;
+    border: 1px solid var(--line-strong) !important;
+}
+.theme-switch .theme-knob { background: var(--muted) !important; border: 0 !important; }
+.theme-switch input:checked + .theme-track { background: var(--brand-primary) !important; border-color: var(--brand-primary) !important; }
+.theme-switch input:checked + .theme-track .theme-knob { background: #fff !important; }
+
+/* ── Login ────────────────────────────────────────────────────────────── */
+.login-title { color: var(--ink); }
+.login-sub { color: var(--muted); }
+.login-box h2 { border-bottom: 1px solid var(--line) !important; }
+.btn-login { border-radius: var(--radius-sm) !important; border: 0 !important; }
+.login-links { color: var(--muted) !important; }
+.login-links a { color: var(--brand-primary) !important; }
+
+/* ── APK page ─────────────────────────────────────────────────────────── */
+.apk-card { border-top: 4px solid var(--brand-primary) !important; }
+
+/* ── Responsive / small fixes ─────────────────────────────────────────── */
+.side-head .brand img { border: 1px solid var(--line) !important; border-radius: var(--radius-sm) !important; }
+.top-nav img, .logo-img, .brand img {
+    border: 1px solid var(--line) !important;
+    border-radius: var(--radius-sm) !important;
+    background: var(--surface) !important;
+}
